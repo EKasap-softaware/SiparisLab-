@@ -1,0 +1,23 @@
+﻿// src/SiparisLab.Api/Program.cs
+using SiparisLab.Api;
+using SiparisLab.Application;
+using SiparisLab.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var baglantiMetni = builder.Configuration.GetConnectionString("Siparis")
+    ?? throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı.");
+var rabbitMq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqAyarlari>() ?? new RabbitMqAyarlari();
+
+builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainHatasiIsleyici>();
+builder.Services.AltyapiEkle(baglantiMetni,rabbitMq);
+builder.Services.AddScoped<SiparisServisi>();
+builder.Services.AddScoped<SiparisSorguServisi>();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.MapControllers();
+app.Run();

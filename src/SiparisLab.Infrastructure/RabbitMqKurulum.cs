@@ -1,0 +1,25 @@
+﻿using RabbitMQ.Client;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SiparisLab.Infrastructure
+{
+    public static class RabbitMqKurulum
+    {
+        public static ConnectionFactory FabrikaOlustur(RabbitMqAyarlari ayarlar) => new()
+
+        {
+            HostName = ayarlar.Host,
+            Port = ayarlar.Port,
+            UserName = ayarlar.KulalniciAdi,
+            Password = ayarlar.Sifre
+        };
+        public static async Task KuyruklariKurAsync(IChannel kanal, RabbitMqAyarlari ayarlar, CancellationToken ct = default)
+        {
+            await kanal.QueueDeclareAsync(ayarlar.Kuyruk, durable: true, exclusive: false, autoDelete: false, arguments: null, cancellationToken: ct);
+        }
+    }
+}

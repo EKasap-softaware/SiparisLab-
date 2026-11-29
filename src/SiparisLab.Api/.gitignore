@@ -1,0 +1,57 @@
+﻿# .NET build çıktıları ve geçici dosyalar
+**/[Bb]in/
+**/[Oo]bj/
+**/out/
+**/[Ll]og/
+**/[Ll]ogs/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.userprefs
+*.scmp
+*.pidb
+*.svclog
+*.publishsettings
+*.nupkg
+*.snupkg
+*.dbmdl
+*.jfm
+*.pgv
+*.vbproj.user
+*.csproj.user
+*.filters
+*.shortcut
+*.ncrunch*
+*.local.testsettings
+*.DotSettings.user
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.idea/
+
+# Ortam değişkenleri ve şifre içeren ayar dosyaları
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+**/appsettings.Secrets.json
+**/appsettings.Local.json
+secrets.json
+
+# Frontend / Node (varsa)
+**/node_modules/
+**/dist/
+**/build/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db

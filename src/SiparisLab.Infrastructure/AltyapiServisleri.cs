@@ -1,0 +1,20 @@
+﻿// src/SiparisLab.Infrastructure/AltyapiServisleri.cs
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SiparisLab.Application;
+
+namespace SiparisLab.Infrastructure;
+
+public static class AltyapiServisleri
+{
+    public static IServiceCollection AltyapiEkle(
+        this IServiceCollection servisler, string baglantiMetni, RabbitMqAyarlari rabbitMq)
+    {
+        servisler.AddDbContext<SiparisDbContext>(o => o.UseNpgsql(baglantiMetni));
+        servisler.AddSingleton(rabbitMq);
+        servisler.AddScoped<ISiparisYazici, EfSiparisRepository>();
+        servisler.AddScoped<ISiparisOkuyucu, EfSiparisRepository>();
+        servisler.AddSingleton<ISiparisOlayYayinlayici, RabbitMqOlayYayinlayici>();
+        return servisler;
+    }
+}
