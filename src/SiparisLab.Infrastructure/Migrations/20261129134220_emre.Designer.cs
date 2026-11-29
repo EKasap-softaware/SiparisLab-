@@ -12,8 +12,8 @@ using SiparisLab.Infrastructure;
 namespace SiparisLab.Infrastructure.Migrations
 {
     [DbContext(typeof(SiparisDbContext))]
-    [Migration("20261128163440_Ilk")]
-    partial class Ilk
+    [Migration("20261129134220_emre")]
+    partial class emre
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

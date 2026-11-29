@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <title>SiparisLab - Canlı Test Ekranı</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 16px;
+            background: #f6f7f9;
+        }
+
+        .card {
+            background: #fff;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.08);
+        }
+
+        input, select, button {
+            padding: 8px 10px;
+            margin-right: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+        }
+
+            button:hover {
+                background: #1d4ed8;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 8px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        pre {
+            background: #111827;
+            color: #e5e7eb;
+            padding: 12px;
+            border-radius: 6px;
+            max-height: 220px;
+            overflow: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h2>SiparisLab — İstek & Akış İzleme Ekranı</h2>
+
+    <div class="card">
+        <h3>1. Yeni Sipariş Oluştur (POST /api/siparisler)</h3>
+        <input id="musteriAdi" type="text" placeholder="Müşteri adı (örn. Ali)" value="Ali" />
+        <input id="tutar" type="number" step="0.01" placeholder="Tutar (örn. 150)" value="150" />
+        <button onclick="siparisOlustur()">Sipariş Ver</button>
+    </div>
+
+    <div class="card">
+        <h3>2. Siparişler (GET /api/siparisler)</h3>
+        <select id="durumFiltre" onchange="siparisleriGetir()">
+            <option value="">Tümü</option>
+            <option value="Yeni">Yeni</option>
+            <option value="Odendi">Odendi</option>
+            <option value="Iptal">Iptal</option>
+        </select>
+        <button onclick="siparisleriGetir()">Yenile</button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Müşteri</th>
+                    <th>Tutar</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody id="siparisTablo"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>3. İstek & Yanıt Logu</h3>
+        <pre id="logKutusu">Hazır...</pre>
+    </div>
+
+    <script>
+    const baseUrl = "/api/siparisler";
+
+    function logYaz(baslik, veri) {
+      const el = document.getElementById("logKutusu");
+      const zaman = new Date().toLocaleTimeString("tr-TR");
+      el.textContent = `[${zaman}] ${baslik}\n` + JSON.stringify(veri, null, 2) + "\n\n" + el.textContent;
+    }
+
+    async function siparisOlustur() {
+      const musteriAdi = document.getElementById("musteriAdi").value;
+      const tutar = parseFloat(document.getElementById("tutar").value);
+      const baslangic = performance.now();
+
+      const res = await fetch(baseUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ musteriAdi, tutar })
+      });
+
+      const sure = Math.round(performance.now() - baslangic);
+      const metin = await res.text();
+      let govde = metin;
+      try { govde = JSON.parse(metin); } catch {}
+
+      logYaz(`POST /api/siparisler -> HTTP ${res.status} (${sure} ms)`, govde);
+      await siparisleriGetir();
+    }
+
+    async function siparisleriGetir() {
+      const durum = document.getElementById("durumFiltre").value;
+      const url = durum ? `${baseUrl}?durum=${encodeURIComponent(durum)}` : baseUrl;
+      const res = await fetch(url);
+      const liste = res.ok ? await res.json() : [];
+
+      const tbody = document.getElementById("siparisTablo");
+      tbody.innerHTML = "";
+
+      for (const s of liste) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.id}</td>
+          <td>${s.musteriAdi}</td>
+          <td>${s.tutar}</td>
+          <td>${s.durum}</td>
+          <td><button onclick="siparisOde('${s.id}')">Öde</button></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function siparisOde(id) {
+      const res = await fetch(`${baseUrl}/${id}/ode`, { method: "POST" });
+      let govde = null;
+      const metin = await res.text();
+      if (metin) {
+        try { govde = JSON.parse(metin); } catch { govde = metin; }
+      }
+      logYaz(`POST /api/siparisler/${id}/ode -> HTTP ${res.status}`, govde ?? "(NoContent)");
+      await siparisleriGetir();
+    }
+
+    siparisleriGetir();
+    </script>
+</body>
+</html>

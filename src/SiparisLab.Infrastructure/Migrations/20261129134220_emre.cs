@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SiparisLab.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class Ilk : Migration
+    public partial class emre : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

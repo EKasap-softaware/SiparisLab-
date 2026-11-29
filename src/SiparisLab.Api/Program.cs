@@ -19,5 +19,6 @@ builder.Services.AddScoped<SiparisSorguServisi>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.MapControllers();
 app.Run();

@@ -14,7 +14,7 @@ namespace SiparisLab.Infrastructure
         {
             HostName = ayarlar.Host,
             Port = ayarlar.Port,
-            UserName = ayarlar.KulalniciAdi,
+            UserName = ayarlar.KullaniciAdi,
             Password = ayarlar.Sifre
         };
         public static async Task KuyruklariKurAsync(IChannel kanal, RabbitMqAyarlari ayarlar, CancellationToken ct = default)

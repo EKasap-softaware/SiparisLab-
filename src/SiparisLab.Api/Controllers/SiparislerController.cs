@@ -24,6 +24,7 @@ public class SiparislerController : ControllerBase
         var siparis = await _servis.SiparisOlusturAsync(istek.MusteriAdi, istek.Tutar, ct);
         return CreatedAtAction(nameof(Getir), new { id = siparis.Id }, siparis);
     }
+   
 
     [HttpGet]
     public async Task<IActionResult> Listele([FromQuery] SiparisDurumu? durum, CancellationToken ct)
