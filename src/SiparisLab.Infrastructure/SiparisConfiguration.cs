@@ -14,5 +14,12 @@ public class SiparisConfiguration : IEntityTypeConfiguration<Siparis>
         builder.Property(s => s.MusteriAdi).IsRequired().HasMaxLength(200);
         builder.Property(s => s.Tutar).HasPrecision(18, 2);
         builder.Property(s => s.Durum).HasConversion<string>().HasMaxLength(20);
+
+        // Eşzamanlılık belirteci: PostgreSQL'in xmin sistem sütunu satır her güncellendiğinde değişir.
+        // İki istek aynı siparişi aynı anda değiştirirse ikincisi DbUpdateConcurrencyException alır.
+        builder.Property<uint>("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
     }
 }

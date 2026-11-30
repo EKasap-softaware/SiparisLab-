@@ -1,3 +1,9 @@
 bin/
 obj/
 .vs/
+
+# Gizli ve kisisel dosyalar
+.env
+*.user
+*.tmp
+*.Backup.tmp

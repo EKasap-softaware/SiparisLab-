@@ -5,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: <SILINDI>
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasinda POSTGRES_PASSWORD tanimla}
       POSTGRES_DB: projemdb
     ports:
       - "5432:5432"
@@ -22,7 +22,7 @@ services:
     container_name: siparislab-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: <SILINDI>
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?.env dosyasinda RABBITMQ_PASSWORD tanimla}
     ports:
       - "5672:5672"
       - "15672:15672"
