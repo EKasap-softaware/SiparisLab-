@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build ve test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v4
+
+      - name: .NET kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Paketleri indir
+        run: dotnet restore SiparisLab.sln
+
+      - name: Derle
+        run: dotnet build SiparisLab.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test SiparisLab.sln --no-build --configuration Release --logger "trx;LogFileName=test-sonuclari.trx" --collect:"XPlat Code Coverage"
+
+      - name: Test sonuçlarını sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-sonuclari
+          path: "**/TestResults/**"
