@@ -8,3 +8,5 @@ obj/
 *.tmp
 *.Backup.tmp
 TestResults/
+.env.*
+!.env.example
