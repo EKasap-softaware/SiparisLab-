@@ -107,7 +107,25 @@
     function logYaz(baslik, veri) {
       const el = document.getElementById("logKutusu");
       const zaman = new Date().toLocaleTimeString("tr-TR");
-      el.textContent = `[${zaman}] ${baslik}\n` + JSON.stringify(veri, null, 2) + "\n\n" + el.textContent;
+      el.textContent = `[${zaman}] ${baslik}
+` + JSON.stringify(veri, null, 2) + "
+
+" + el.textContent;
+    }
+
+    async function istekYap(yol, secenekler) {
+      try {
+        return await fetch(yol, secenekler);
+      } catch (hata) {
+        logYaz("Bağlantı hatası (Api çalışıyor mu?)", String(hata));
+        return null;
+      }
+    }
+
+    async function govdeOku(res) {
+      const metin = await res.text();
+      if (!metin) return "(NoContent)";
+      try { return JSON.parse(metin); } catch { return metin; }
     }
 
     async function siparisOlustur() {
@@ -115,51 +133,60 @@
       const tutar = parseFloat(document.getElementById("tutar").value);
       const baslangic = performance.now();
 
-      const res = await fetch(baseUrl, {
+      const res = await istekYap(baseUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ musteriAdi, tutar })
       });
+      if (!res) return;
 
       const sure = Math.round(performance.now() - baslangic);
-      const metin = await res.text();
-      let govde = metin;
-      try { govde = JSON.parse(metin); } catch {}
-
-      logYaz(`POST /api/siparisler -> HTTP ${res.status} (${sure} ms)`, govde);
+      logYaz(`POST /api/siparisler -> HTTP ${res.status} (${sure} ms)`, await govdeOku(res));
       await siparisleriGetir();
+    }
+
+    function hucre(metin) {
+      const td = document.createElement("td");
+      td.textContent = metin;
+      return td;
+    }
+
+    function dugme(yazi, tikla) {
+      const b = document.createElement("button");
+      b.textContent = yazi;
+      b.addEventListener("click", tikla);
+      return b;
     }
 
     async function siparisleriGetir() {
       const durum = document.getElementById("durumFiltre").value;
       const url = durum ? `${baseUrl}?durum=${encodeURIComponent(durum)}` : baseUrl;
-      const res = await fetch(url);
-      const liste = res.ok ? await res.json() : [];
+      const res = await istekYap(url);
+      const liste = res && res.ok ? await res.json() : [];
 
       const tbody = document.getElementById("siparisTablo");
-      tbody.innerHTML = "";
+      tbody.replaceChildren();
 
       for (const s of liste) {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${s.id}</td>
-          <td>${s.musteriAdi}</td>
-          <td>${s.tutar}</td>
-          <td>${s.durum}</td>
-          <td><button onclick="siparisOde('${s.id}')">Öde</button></td>
-        `;
+        tr.append(hucre(s.id), hucre(s.musteriAdi), hucre(s.tutar), hucre(s.durum));
+
+        const islem = document.createElement("td");
+        if (s.durum === "Yeni" || s.durum === 0) {
+          islem.append(
+            dugme("Öde", () => siparisIslem(s.id, "ode")),
+            dugme("İptal", () => siparisIslem(s.id, "iptal"))
+          );
+        }
+        tr.append(islem);
         tbody.appendChild(tr);
       }
     }
 
-    async function siparisOde(id) {
-      const res = await fetch(`${baseUrl}/${id}/ode`, { method: "POST" });
-      let govde = null;
-      const metin = await res.text();
-      if (metin) {
-        try { govde = JSON.parse(metin); } catch { govde = metin; }
-      }
-      logYaz(`POST /api/siparisler/${id}/ode -> HTTP ${res.status}`, govde ?? "(NoContent)");
+    async function siparisIslem(id, islem) {
+      const res = await istekYap(`${baseUrl}/${id}/${islem}`, { method: "POST" });
+      if (!res) return;
+      logYaz(`POST /api/siparisler/${id}/${islem} -> HTTP ${res.status}`, await govdeOku(res));
       await siparisleriGetir();
     }
 

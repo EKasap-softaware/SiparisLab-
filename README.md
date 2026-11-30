@@ -1,77 +1,92 @@
-# SiparisLab: .NET + EF Core + Solution + Unit Test + RabbitMQ pratik projesi
+# SiparisLab
 
-Bu klasörde **sadece iskelet** var. Kod yok, Docker yok. Hepsini sen yazacaksın.
+Sipariş oluşturan, ödeyen ve iptal eden küçük bir .NET 9 sistemi. Siparişler PostgreSQL'e yazılır, "sipariş oluşturuldu" olayı RabbitMQ üzerinden bir arka plan servisine (Worker) iletilir.
 
-## Solution yapısı (hazır, derleniyor)
+Amaç: katmanlı mimari, EF Core, birim testi ve mesaj kuyruğunu (RabbitMQ) birlikte, gerçekçi bir akışta göstermek.
+
+**Teknolojiler:** .NET 9, ASP.NET Core Web API, Entity Framework Core 9 (Npgsql), PostgreSQL 16, RabbitMQ 3 (RabbitMQ.Client 7), xUnit, Moq, Docker Compose.
+
+## Mimari
 
 ```
-SiparisLab.sln
 src/
-  SiparisLab.Domain          -> Entity'ler, kurallar. Hiçbir şeye bağımlı değil
-  SiparisLab.Application     -> Servisler, interface'ler (IPublisher, ISiparisRepository...). Domain'e bağımlı
-  SiparisLab.Infrastructure  -> EF Core DbContext, repository, RabbitMQ gerçek kodu. Application'a bağımlı
-  SiparisLab.Api             -> Web API (sipariş al). Application + Infrastructure
-  SiparisLab.Worker          -> Kuyruğu dinleyen servis. Application + Infrastructure
+  SiparisLab.Domain          Siparis ve iş kuralları (hiçbir şeye bağımlı değil)
+  SiparisLab.Application     Servisler ve arayüzler (ISiparisYazici, ISiparisOkuyucu, ISiparisOlayYayinlayici)
+  SiparisLab.Infrastructure  EF Core, repository, RabbitMQ gerçek kodu
+  SiparisLab.Api             Web API, hata işleyiciler, basit test ekranı (wwwroot/index.html)
+  SiparisLab.Worker          Kuyruğu dinleyen servis
 tests/
-  SiparisLab.Tests           -> xUnit + Moq. Domain + Application'ı test eder
+  SiparisLab.Tests           xUnit + Moq + EF InMemory
 ```
 
-Bağımlılık oku içe doğrudur: Domain en içte, Api/Worker en dışta. Domain asla Infrastructure'ı tanımaz.
+Bağımlılık oku içe doğrudur: `Api`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application, EF Core ve RabbitMQ'yu hiç tanımaz; arayüzleri Infrastructure uygular ve Api/Worker `Program.cs` içinde bağlar (composition root).
 
-Paketler eklendi: EF Core 9 + Npgsql (PostgreSQL), EF Design (Api'de), RabbitMQ.Client (Api, Worker), Moq (Tests).
-Veritabanını değiştirmek istersen (SQLite, SQL Server) Infrastructure'daki paketi değiştirmen yeterli.
+**Sipariş oluşturma akışı:** `POST /api/siparisler` -> `SiparisServisi` -> veritabanına kaydet -> `SiparisOlusturuldu` olayını RabbitMQ'ya yaz -> Worker mesajı alır, işleyicileri çalıştırır (log, e-posta simülasyonu), işlem bitince onay (ack) verir.
 
-## Senin işin: Docker
+## Çalıştırma
 
-PostgreSQL ve RabbitMQ'yu kendin ayağa kaldır (compose dosyasını sen yaz). Bağlantı bilgilerini `appsettings.json`'a koy, koda gömme.
+Gereksinimler: .NET 9 SDK ve Docker.
 
-## Görevler (sırayla)
+1. **Şifreleri ver.** `.env.example` dosyasını `.env` olarak kopyala ve değerleri doldur (`.env` git'e girmez):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. **PostgreSQL ve RabbitMQ'yu başlat:**
+   ```powershell
+   docker compose up -d
+   ```
+3. **Uygulama sırlarını ver** (şifreler repoda tutulmaz; `dotnet user-secrets` ya da ortam değişkeni kullanılır):
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:Siparis" "Host=localhost;Port=5432;Database=projemdb;Username=postgres;Password=<POSTGRES_PASSWORD>" --project src/SiparisLab.Api
+   dotnet user-secrets set "RabbitMq:Sifre" "<RABBITMQ_PASSWORD>" --project src/SiparisLab.Api
+   dotnet user-secrets set "RabbitMq:Sifre" "<RABBITMQ_PASSWORD>" --project src/SiparisLab.Worker
+   ```
+   Docker/CI ortamında aynı değerler `ConnectionStrings__Siparis` ve `RabbitMq__Sifre` ortam değişkenleriyle verilir.
+4. **Veritabanı tablolarını oluştur:**
+   ```powershell
+   dotnet tool restore
+   dotnet ef database update -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api
+   ```
+5. **Çalıştır** (iki ayrı terminal):
+   ```powershell
+   dotnet run --project src/SiparisLab.Api --launch-profile http
+   dotnet run --project src/SiparisLab.Worker
+   ```
+   Test ekranı: `http://localhost:5213/`. RabbitMQ yönetim paneli: `http://localhost:15672`.
 
-### 1. Domain
-- [ ] `Siparis` entity'si: Id, MusteriAdi, Tutar, Durum (enum: Yeni, Odendi, Iptal), OlusturmaTarihi
-- [ ] Kurallar entity'nin içinde olsun: tutar 0 veya negatifse oluşturulamaz; `Iptal` olan sipariş ödenemez
-- [ ] Metotlar: `Ode()`, `IptalEt()`
+## API
 
-### 2. Unit Test (kodu yazmadan ÖNCE testi yaz, kırmızıyı gör, sonra yeşile çevir)
-- [ ] Geçerli sipariş oluşur
-- [ ] Negatif tutar hata fırlatır (`[Theory]` ile birden çok değer dene)
-- [ ] İptal siparişi ödemek hata verir
-- [ ] Application'daki `SiparisServisi` testi: repository ve publisher'ı **Moq** ile taklit et; sipariş kaydedilince `Publish` bir kez çağrıldı mı (`Verify`)?
+| Yöntem | Adres | Açıklama | Yanıt |
+| --- | --- | --- | --- |
+| POST | `/api/siparisler` | Sipariş oluştur (`musteriAdi`, `tutar`) | 201, geçersizse 400 |
+| GET | `/api/siparisler?durum=Yeni` | Listele, isteğe bağlı duruma göre filtre | 200 |
+| GET | `/api/siparisler/{id}` | Tek sipariş | 200 / 404 |
+| POST | `/api/siparisler/{id}/ode` | Siparişi öde | 204 / 404 / 400 (zaten ödendi ya da iptal) |
+| POST | `/api/siparisler/{id}/iptal` | Siparişi iptal et | 204 / 404 / 400 (ödenmiş sipariş iptal edilemez) |
 
-### 3. Application
-- [ ] `ISiparisRepository` (Ekle, IdIleGetir, Listele), `ISiparisOlayYayinlayici` interface'leri
-- [ ] `SiparisServisi.SiparisOlusturAsync(...)`: siparişi kaydet, sonra `SiparisOlusturuldu` olayını yayınla
+İş kuralı ihlalleri `400` ve `{ "hata": "..." }` döner; aynı siparişi eşzamanlı değiştirme çakışması `409` döner.
 
-### 4. EF Core (Infrastructure)
-- [ ] `SiparisDbContext` ve `Siparis` yapılandırması (`IEntityTypeConfiguration`, Tutar için `HasPrecision`)
-- [ ] Repository'nin EF implementasyonu
-- [ ] Migration: `dotnet ef migrations add Ilk -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api` sonra `dotnet ef database update ...`
-- [ ] Bir alan ekle (örn. `Not`), ikinci migration üret, SQL'ini oku
-- [ ] Deneme: `AsNoTracking` ne zaman, `Include` ne işe yarar, N+1 nedir
-
-### 5. RabbitMQ
-- [ ] Infrastructure: `ISiparisOlayYayinlayici` için RabbitMQ implementasyonu (durable kuyruk, persistent mesaj)
-- [ ] Worker: kuyruğu dinle, mesajı işle (örn. "e-posta gönderildi" diye logla), **manual ack**
-- [ ] Worker kapalıyken sipariş ver, mesajlar birikiyor mu? Sonra Worker'ı aç
-- [ ] Hatalı mesajda ne olur? Nack + dead-letter kuyruğu kur
-
-### 6. Api
-- [ ] DI kayıtları (`Program.cs`): DbContext, repository, servis, publisher
-- [ ] `POST /api/siparisler`, `GET /api/siparisler`, `GET /api/siparisler/{id}`
-- [ ] Worker'dan sipariş durumunu `Odendi` yapacak şekilde geri bildirim (ikinci kuyruk)
-
-### 7. Bonus
-- [ ] Entegrasyon testi: gerçek PostgreSQL yerine EF `InMemory` veya SQLite in-memory ile repository testi
-- [ ] Aynı mesaj iki kez gelirse (idempotency) çift işlenmesin
-
-## Komutlar
+## Testler
 
 ```powershell
-dotnet build
 dotnet test
-dotnet run --project src/SiparisLab.Api
-dotnet run --project src/SiparisLab.Worker
-dotnet tool install --global dotnet-ef   # bir kez
 ```
 
-Takılırsan bana sor; kodu yazmadan önce yönlendirme ve ipucu veririm.
+Domain kuralları, servisler (Moq ile sahte repository ve yayınlayıcı), hata işleyiciler ve `EfSiparisRepository` (EF InMemory) test edilir. Testler Docker gerektirmez.
+
+## Tasarım kararları
+
+- **Kurallar entity'nin içinde:** `Siparis` geçersiz oluşturulamaz (constructor kontrolü), durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`).
+- **Okuma ve yazma arayüzleri ayrı:** `ISiparisOkuyucu` ve `ISiparisYazici`; ödeme ve iptal servisleri yeni sınıflar olarak eklendi, eski kod değişmedi.
+- **Mesaj kaybolmasın:** durable kuyruk, persistent mesaj, manuel onay (`autoAck: false`), `prefetch = 1`.
+- **Zehirli mesaj sonsuz döngüye girmesin:** işlenemeyen mesaj `Nack(requeue: false)` ile reddedilir ve dead-letter ayarıyla `siparis-olaylari.hata` kuyruğuna taşınır.
+- **Eşzamanlı değişiklik:** PostgreSQL `xmin` sütunu eşzamanlılık belirteci olarak kullanılır; aynı siparişi iki istek aynı anda değiştirirse ikincisi `409` alır.
+- **Sırlar repoda yok:** şifreler `.env` ve `dotnet user-secrets` ile verilir.
+
+## Bilinen sınırlar ve sonraki adımlar
+
+- **Outbox deseni yok:** sipariş veritabanına yazıldıktan sonra RabbitMQ erişilemezse olay yayınlanamaz ve tutarsızlık oluşur.
+- **Idempotency yok:** mesaj en az bir kez teslim edilir (at-least-once); aynı mesaj iki kez gelirse işleyiciler iki kez çalışır.
+- Listeleme sayfalama yapmaz.
+- RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.
+- CI (GitHub Actions) henüz eklenmedi.

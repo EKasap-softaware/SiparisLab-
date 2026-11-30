@@ -1,0 +1,70 @@
+// tests/SiparisLab.Tests/HataIsleyiciTests.cs
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using SiparisLab.Api;
+using SiparisLab.Domain;
+
+namespace SiparisLab.Tests;
+
+public class HataIsleyiciTests
+{
+    private static DefaultHttpContext YeniBaglam()
+    {
+        var baglam = new DefaultHttpContext();
+        baglam.Response.Body = new MemoryStream();
+        return baglam;
+    }
+
+    private static string GovdeOku(DefaultHttpContext baglam)
+    {
+        baglam.Response.Body.Position = 0;
+        return new StreamReader(baglam.Response.Body).ReadToEnd();
+    }
+
+    [Fact]
+    public async Task DomainHatasi_400_ve_mesaji_dondurur()
+    {
+        var baglam = YeniBaglam();
+
+        var islendi = await new DomainHatasiIsleyici()
+            .TryHandleAsync(baglam, new DomainHatasi("Tutar sıfırdan büyük olmalı."), CancellationToken.None);
+
+        Assert.True(islendi);
+        Assert.Equal(StatusCodes.Status400BadRequest, baglam.Response.StatusCode);
+        Assert.Contains("Tutar sıfırdan büyük olmalı.", GovdeOku(baglam));
+    }
+
+    [Fact]
+    public async Task DomainHatasi_olmayan_hatayi_islemez()
+    {
+        var baglam = YeniBaglam();
+
+        var islendi = await new DomainHatasiIsleyici()
+            .TryHandleAsync(baglam, new InvalidOperationException("başka hata"), CancellationToken.None);
+
+        Assert.False(islendi);
+    }
+
+    [Fact]
+    public async Task Eszamanlilik_hatasi_409_dondurur()
+    {
+        var baglam = YeniBaglam();
+
+        var islendi = await new EszamanlilikHatasiIsleyici()
+            .TryHandleAsync(baglam, new DbUpdateConcurrencyException("çakışma"), CancellationToken.None);
+
+        Assert.True(islendi);
+        Assert.Equal(StatusCodes.Status409Conflict, baglam.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Eszamanlilik_isleyici_baska_hatayi_islemez()
+    {
+        var baglam = YeniBaglam();
+
+        var islendi = await new EszamanlilikHatasiIsleyici()
+            .TryHandleAsync(baglam, new DomainHatasi("x"), CancellationToken.None);
+
+        Assert.False(islendi);
+    }
+}

@@ -16,8 +16,8 @@ namespace SiparisLab.Worker
         }
         public Task IsleAsync(SiparisOlusturuldu olusturldu, CancellationToken ct = default)
         {
-            log.LogInformation("Sipariş oluşturuldu: {SiparisId}, Müşteri: {MusteriAdi}, Tutar: {Tutar}, Tarih: {OlusturmaTarihi}",
-                olusturldu.SiparisId, olusturldu.MusteriAdi, olusturldu.Tutar, olusturldu.OlusturmaTarihi);
+            log.LogInformation("E-posta gönderildi (simülasyon): {MusteriAdi}, sipariş {SiparisId}, tutar {Tutar}",
+                olusturldu.MusteriAdi, olusturldu.SiparisId, olusturldu.Tutar);
             // Burada e-posta gönderme işlemi yapılabilir.
             return Task.CompletedTask;
         }

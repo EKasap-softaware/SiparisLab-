@@ -5,7 +5,7 @@ namespace SiparisLab.Api.Controllers
 {
     [ApiController]
     [Route("api/siparisler")]
-    public class SiparisOdemeController : Controller
+    public class SiparisOdemeController : ControllerBase
     {
         private readonly SiparisOdemeServisi _servis;
         public SiparisOdemeController(SiparisOdemeServisi servis)
