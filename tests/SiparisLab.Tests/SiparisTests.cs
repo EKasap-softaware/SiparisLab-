@@ -11,7 +11,7 @@ public class SiparisTests
         var siparis = new Siparis("Ali", 150m);
 
         Assert.Equal("Ali", siparis.MusteriAdi);
-        Assert.Equal(1501m, siparis.Tutar); 
+        Assert.Equal(150m, siparis.Tutar); 
         Assert.Equal(SiparisDurumu.Yeni, siparis.Durum);
         Assert.NotEqual(Guid.Empty, siparis.Id);
     }
