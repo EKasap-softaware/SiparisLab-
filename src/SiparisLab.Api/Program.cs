@@ -14,6 +14,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainHatasiIsleyici>();
 builder.Services.AltyapiEkle(baglantiMetni,rabbitMq);
 builder.Services.AddScoped<SiparisServisi>();
+builder.Services.AddScoped<SiparisOdemeServisi>();
 builder.Services.AddScoped<SiparisSorguServisi>();
 
 var app = builder.Build();

@@ -31,7 +31,7 @@ public class SiparisOlayiTuketici : BackgroundService
 
         await kanal.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: durdur);
 
-        var tuketici = new AsyncEventingBasicConsumer(kanal);//her mesaj gelince çalışan kod
+        var tuketici = new AsyncEventingBasicConsumer(kanal);//kuyruktan mesajları alacak olan
         tuketici.ReceivedAsync += async (_, ea) =>
         {
             try
@@ -42,12 +42,12 @@ public class SiparisOlayiTuketici : BackgroundService
                 foreach (var isleyici in _isleyiciler)
                     await isleyici.IsleAsync(olay, durdur);
 
-               await kanal.BasicAckAsync(ea.DeliveryTag, multiple: false);//worker çökerse silinirse mesaj kaybolur ack yı biz veriyoruz demek false
+               await kanal.BasicAckAsync(ea.DeliveryTag, multiple: false);//worker çökerse silinirse mesaj kaybolur ack yı biz veriyoruz demek false multiple true olması tüm oanylanmayan mesajları siler.
             }
             catch (Exception hata)
             {
                 _log.LogError(hata, "Mesaj işlenemedi.");
-                await kanal.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true);//hata olursa emsajı kuyruğa koyar.
+                await kanal.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false);//hata olursa emsajı kuyruğa koyar.mesaj işlenmemesi için biz istiyoruz. false multiple true olması tüm oanylanmayan mesajları siler.
             }
         };
 

@@ -7,4 +7,5 @@ public class RabbitMqAyarlari
     public string KullaniciAdi { get; set; } = "guest";
     public string Sifre { get; set; } = "<SILINDI>";
     public string Kuyruk { get; set; } = "siparis-olaylari";
+    public string HataKuyrugu { get; set; } = "siparis-olaylari.hata";
 }

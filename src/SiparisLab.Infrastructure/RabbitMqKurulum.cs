@@ -19,7 +19,13 @@ namespace SiparisLab.Infrastructure
         };
         public static async Task KuyruklariKurAsync(IChannel kanal, RabbitMqAyarlari ayarlar, CancellationToken ct = default)
         {
-            await kanal.QueueDeclareAsync(ayarlar.Kuyruk, durable: true, exclusive: false, autoDelete: false, arguments: null, cancellationToken: ct);
+            await kanal.QueueDeclareAsync(ayarlar.HataKuyrugu, durable: true, exclusive: false, autoDelete: false, arguments: null, cancellationToken: ct);
+            var argumanlar=new Dictionary<string, object>
+            {
+                { "x-dead-letter-exchange", "" },
+                { "x-dead-letter-routing-key", ayarlar.HataKuyrugu }
+            };
+            await kanal.QueueDeclareAsync(ayarlar.Kuyruk, durable: true, exclusive: false, autoDelete: false, arguments: argumanlar, cancellationToken: ct);
         }
     }
 }
