@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SiparisLab.Application\SiparisLab.Application.csproj" />
+    <ProjectReference Include="..\SiparisLab.Domain\SiparisLab.Domain.csproj" />
+    <ProjectReference Include="..\SiparisLab.Infrastructure\SiparisLab.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

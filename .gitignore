@@ -10,3 +10,6 @@ obj/
 TestResults/
 .env.*
 !.env.example
+
+# Gelistirme ayarlari (sifre icerebilir)
+**/appsettings.Development.json
