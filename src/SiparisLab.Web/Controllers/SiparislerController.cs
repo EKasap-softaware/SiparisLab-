@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SiparisLab.Application;
 using SiparisLab.Domain;
@@ -7,6 +8,9 @@ using SiparisLab.Web.Models;
 namespace SiparisLab.Web.Controllers;
 
 // MVC controller: Api'deki controller'larla AYNI servisleri (use case'leri) kullanıyor, sadece JSON yerine HTML döndürüyor.
+// [Authorize]: giriş yapmamış kişi bu controller'ın hiçbir sayfasına giremez, /Hesap/Giris'e yönlendirilir.
+// Kimin hangi siparişi görebileceği ise servislerde (müşteri kendininkini, admin hepsini).
+[Authorize]
 public class SiparislerController : Controller
 {
     private readonly SiparisSorguServisi _sorgu;
@@ -61,7 +65,7 @@ public class SiparislerController : Controller
         try
         {
             // 2) Use case: Domain kuralları burada çalışır, kayıt ve RabbitMQ yayını da burada olur
-            var siparis = await _olusturma.SiparisOlusturAsync(model.MusteriAdi, model.Tutar!.Value, ct);
+            var siparis = await _olusturma.SiparisOlusturAsync(model.Tutar!.Value, ct);
 
             // 3) PRG: kaydettikten sonra yönlendir, F5 siparişi tekrar oluşturamasın
             TempData["Mesaj"] = $"{siparis.MusteriAdi} için sipariş oluşturuldu.";
@@ -106,6 +110,10 @@ public class SiparislerController : Controller
                 TempData["Hata"] = "Sipariş bulunamadı.";
         }
         catch (DomainHatasi hata)
+        {
+            TempData["Hata"] = hata.Message;
+        }
+        catch (YetkiHatasi hata)   // Api'deki 403 karşılığı (ör. müşteri silmeye çalıştı)
         {
             TempData["Hata"] = hata.Message;
         }

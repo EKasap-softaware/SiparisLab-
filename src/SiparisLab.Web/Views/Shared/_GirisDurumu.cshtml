@@ -1,0 +1,31 @@
+@using SiparisLab.Infrastructure
+@* Menünün sağ tarafı: giriş yapmışsa adı ve Çıkış düğmesi, yapmamışsa Giriş / Kayıt bağlantıları *@
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <li class="nav-item">
+            <span class="navbar-text me-3">
+                @User.FindFirst(KimlikClaimTurleri.AdSoyad)?.Value
+                @if (User.IsInRole(Roller.Admin))
+                {
+                    <span class="badge bg-dark ms-1">Yönetici</span>
+                }
+            </span>
+        </li>
+        <li class="nav-item">
+            @* Çıkış bir form (POST + anti-forgery), bağlantı değil *@
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Giris">Giriş</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Kayit">Kayıt ol</a>
+        </li>
+    }
+</ul>

@@ -15,6 +15,10 @@ public static class AltyapiServisleri
         servisler.AddScoped<ISiparisYazici, EfSiparisRepository>();
         servisler.AddScoped<ISiparisOkuyucu, EfSiparisRepository>();
         servisler.AddSingleton<ISiparisOlayYayinlayici, RabbitMqOlayYayinlayici>();
+
+        // "Şu an kim giriş yapmış?" -> HttpContext'ten okunur. Scoped: her istek kendi kullanıcısını görür.
+        servisler.AddHttpContextAccessor();
+        servisler.AddScoped<IAktifKullanici, HttpAktifKullanici>();
         return servisler;
     }
 }

@@ -1,33 +1,27 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿// src/SiparisLab.Application/SiparisOdemeServisi.cs
+namespace SiparisLab.Application;
 
-namespace SiparisLab.Application
+public class SiparisOdemeServisi
 {
-    public class SiparisOdemeServisi
+    private readonly ISiparisOkuyucu _okuyucu;
+    private readonly ISiparisYazici _yazici;
+    private readonly IAktifKullanici _kullanici;
+
+    public SiparisOdemeServisi(ISiparisOkuyucu okuyucu, ISiparisYazici yazici, IAktifKullanici kullanici)
     {
-        private readonly ISiparisOkuyucu _okuyucu;
-        private readonly ISiparisYazici _yazici;
+        _okuyucu = okuyucu;
+        _yazici = yazici;
+        _kullanici = kullanici;
+    }
 
-        public SiparisOdemeServisi(ISiparisOkuyucu okuyucu, ISiparisYazici yazici)
-        {
-            _okuyucu = okuyucu;
-            _yazici = yazici;
-        }
-        
-        public async Task<bool> OdeAsync(Guid siparisId, CancellationToken ct)
-        {
-            var siparis = await _okuyucu.IdIleGetirAsync(siparisId, ct);
-            if (siparis == null)
-            {
-                return false;
-            }
+    public async Task<bool> OdeAsync(Guid siparisId, CancellationToken ct)
+    {
+        var siparis = await _okuyucu.IdIleGetirAsync(siparisId, ct);
+        if (siparis is null || !_kullanici.SiparisiYonetebilir(siparis))
+            return false;   // başkasının siparişi de "bulunamadı" sayılır
 
-            siparis.Ode();
-            await _yazici.KaydetAsync(CancellationToken.None);
-            return true;
-        }
+        siparis.Ode();
+        await _yazici.KaydetAsync(ct);
+        return true;
     }
 }

@@ -33,9 +33,12 @@ public class EfSiparisRepository : ISiparisYazici, ISiparisOkuyucu
     public Task<Siparis?> IdIleGetirAsync(Guid id, CancellationToken ct = default)
         => _db.Siparisler.FirstOrDefaultAsync(s => s.Id == id, ct);
 
-    public Task<List<Siparis>> ListeleAsync(SiparisDurumu? durum = null, CancellationToken ct = default)
+    public Task<List<Siparis>> ListeleAsync(SiparisDurumu? durum = null, string? musteriId = null, CancellationToken ct = default)
     {
         var sorgu = _db.Siparisler.AsNoTracking();
+
+        if (musteriId is not null)
+            sorgu = sorgu.Where(s => s.MusteriId == musteriId);
 
         if (durum is not null)
             sorgu = sorgu.Where(s => s.Durum == durum.Value);

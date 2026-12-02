@@ -14,6 +14,22 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
+### Eklendi
+- Giriş/çıkış: ASP.NET Core Identity ile kullanıcı ve rol tabloları (`AspNetUsers`, `AspNetRoles`...) aynı PostgreSQL veritabanında. Roller `Admin` ve `Musteri`.
+- Web: `/Hesap/Kayit`, `/Hesap/Giris`, `/Hesap/Cikis` (POST), `/Hesap/ErisimYok`. Oturum `SiparisLab.Oturum` cookie'sinde. Menüde giriş yapan kişinin adı, yöneticiyse "Yönetici" rozeti. Kayıt olan herkes `Musteri` olur.
+- Api: `POST /api/hesap/giris` JWT döndürür, `GET /api/hesap/ben` token'ın sahibini döndürür. Scalar'da token yapıştırma alanı. Api test ekranına giriş kutusu.
+- Siparişin sahibi (`MusteriId`): müşteri yalnızca kendi siparişlerini görür, öder ve iptal eder; başkasının siparişi 404 döner. Yönetici hepsini görür.
+- Şifre kuralları (en az 8 karakter, rakam, büyük ve küçük harf) ve 5 hatalı denemede 5 dakika hesap kilidi; Web ve Api'de ortak. Identity hata mesajları Türkçe.
+- Tohum verisi: ilk kurulumda `admin@siparislab.local` yönetici hesabı gelir. Şifresi git'te değil, açılışta `Admin:Sifre` ayarından verilir.
+- Migration `KimlikVeSahiplik`: var olan siparişler yönetici hesabına atanır.
+- Yetki hatası (`YetkiHatasi`): Api'de 403 ProblemDetails, Web'de liste üstünde mesaj.
+
+### Değişti
+- **Bütün sipariş uçları artık giriş ister.** Web'de giriş yapmayan kişi `/Hesap/Giris`'e yönlendirilir; Api token'sız isteğe 401 döner.
+- **Sipariş silme yalnızca yöneticinin.** Müşteri silmeye çalışırsa 403.
+- **Api `POST /api/siparisler` isteğinde `musteriAdi` yok, yalnızca `tutar` var.** Müşteri adı giriş yapan hesaptan gelir; kimse başkası adına sipariş açamaz. Web formundaki müşteri adı alanı da kaldırıldı.
+- Api test ekranındaki (`wwwroot/index.html`) JavaScript sözdizimi hatası düzeltildi; sayfa yeniden çalışıyor.
+
 ## [0.4.0] - 2026-12-02
 
 ### Eklendi

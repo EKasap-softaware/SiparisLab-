@@ -51,7 +51,15 @@ Gereksinimler: .NET 9 SDK ve Docker.
      }
      ```
    - Worker için `user-secrets` yerine yok sayılan `src/SiparisLab.Worker/appsettings.Local.json` dosyası da kullanılabilir: `{ "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" } }`
-   - Docker/CI ortamında aynı değerler `ConnectionStrings__Siparis` ve `RabbitMq__Sifre` ortam değişkenleriyle verilir.
+   - **Giriş için iki sır daha** (Api ve Web'in `appsettings.Development.json` dosyalarına):
+     ```json
+     {
+       "Jwt": { "Anahtar": "<EN_AZ_32_KARAKTER_RASTGELE_METIN>" },
+       "Admin": { "Sifre": "<YONETICI_SIFRESI>" }
+     }
+     ```
+     `Jwt:Anahtar` yalnızca Api'de gerekir; yoksa ya da 32 bayttan kısaysa Api açılmaz. `Admin:Sifre` en az 8 karakter, büyük harf, küçük harf ve rakam içermeli; uygulama ilk açılışta `admin@siparislab.local` hesabına bu şifreyi verir. Şifre bir kez verildikten sonra bu ayar değiştirilse de hesap değişmez.
+   - Docker/CI ortamında aynı değerler `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `Jwt__Anahtar` ve `Admin__Sifre` ortam değişkenleriyle verilir.
 4. **Veritabanı tablolarını oluştur:**
    ```powershell
    dotnet tool restore
@@ -73,17 +81,33 @@ Gereksinimler: .NET 9 SDK ve Docker.
 | Api sağlık kontrolü | `http://localhost:5213/health` |
 | RabbitMQ yönetim paneli | `http://localhost:15672` |
 
+## Giriş ve yetki
+
+| Rol | Ne yapabilir |
+| --- | --- |
+| `Musteri` (kayıt olan herkes) | Kendi adına sipariş açar; yalnızca **kendi** siparişlerini görür, öder ve iptal eder |
+| `Admin` (`admin@siparislab.local`, tohum verisi) | Bütün siparişleri görür, öder, iptal eder; ödenmiş ya da iptal edilmiş siparişi **siler** |
+
+- **Web** oturumu cookie'de tutar (`/Hesap/Kayit`, `/Hesap/Giris`, çıkış menüden). Giriş yapmadan sipariş sayfasına giren kişi giriş sayfasına yönlendirilir, girişten sonra gitmek istediği sayfaya döner.
+- **Api** JWT kullanır: `POST /api/hesap/giris` ile token al, sonraki isteklere `Authorization: Bearer <token>` başlığıyla gönder. Scalar'da sağ üstteki kimlik doğrulama alanına token'ı yapıştırman yeterli. Token 60 dakika geçerlidir.
+- Başkasının siparişi müşteriye **404** döner (403 değil): böylece başka birinin siparişinin var olup olmadığı bile anlaşılmaz.
+- Şifre en az 8 karakter, büyük harf, küçük harf ve rakam içermeli. Art arda 5 hatalı denemede hesap 5 dakika kilitlenir.
+
 ## API
+
+Hesap uçları dışındaki bütün uçlar token ister; token yoksa ya da geçersizse **401** döner.
 
 | Yöntem | Adres | Açıklama | Yanıt |
 | --- | --- | --- | --- |
-| POST | `/api/siparisler` | Sipariş oluştur (`musteriAdi`, `tutar`) | 201, geçersizse 400 |
-| GET | `/api/siparisler?durum=Yeni` | Listele, isteğe bağlı duruma göre filtre | 200 |
+| POST | `/api/hesap/giris` | Giriş (`eposta`, `sifre`), token döner | 200 `{ token, gecerlilikSonu }` / 401 |
+| GET | `/api/hesap/ben` | Token'ın sahibi (`id`, `adSoyad`, `eposta`, `roller`) | 200 / 401 |
+| POST | `/api/siparisler` | Giriş yapan kişi adına sipariş oluştur (`tutar`) | 201, geçersizse 400 |
+| GET | `/api/siparisler?durum=Yeni` | Listele (müşteri kendininkini, admin hepsini), isteğe bağlı duruma göre filtre | 200 |
 | GET | `/api/siparisler/{id}` | Tek sipariş | 200 / 404 |
 | POST | `/api/siparisler/{id}/ode` | Siparişi öde | 204 / 404 / 400 (zaten ödendi ya da iptal) |
 | POST | `/api/siparisler/{id}/iptal` | Siparişi iptal et | 204 / 404 / 400 (ödenmiş sipariş iptal edilemez) |
-| DELETE | `/api/siparisler/{id}` | Siparişi sil (yalnızca ödenmiş ya da iptal edilmiş) | 204 / 404 / 400 (`Yeni` sipariş silinemez) |
-| GET | `/health` | Uygulama ayakta mı | 200 `Healthy` |
+| DELETE | `/api/siparisler/{id}` | Siparişi sil (yalnızca admin; yalnızca ödenmiş ya da iptal edilmiş) | 204 / 404 / 400 (`Yeni` sipariş silinemez) / 403 (admin değil) |
+| GET | `/health` | Uygulama ayakta mı (token istemez) | 200 `Healthy` |
 
 Yanıtlar `SiparisYaniti` DTO'sudur (`id`, `musteriAdi`, `tutar`, `durum`, `olusturmaTarihi`); Domain nesnesi dışarı verilmez.
 
@@ -95,9 +119,11 @@ Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json
 
 | Durum | Ne zaman |
 | --- | --- |
-| 400 + `errors` | Biçim hatası (ör. boş `musteriAdi`) |
+| 400 + `errors` | Biçim hatası (ör. boş `eposta`) |
 | 400 + `detail` | İş kuralı ihlali (`DomainHatasi`) |
-| 404 | Sipariş yok |
+| 401 | Token yok, geçersiz ya da süresi dolmuş; giriş başarısız |
+| 403 | Giriş yapılmış ama yetki yok (`YetkiHatasi`, ör. müşteri silmeye çalıştı) |
+| 404 | Sipariş yok ya da başkasının |
 | 409 | Aynı sipariş eşzamanlı değiştirildi (`xmin`) |
 
 Örnek istekler: `src/SiparisLab.Api/SiparisLab.Api.http` (Visual Studio ya da VS Code REST Client ile tek tıkla gönderilir).
@@ -106,7 +132,8 @@ Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json
 
 `SiparisLab.Web`, Api ile **aynı servisleri** (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`) kullanır; yalnızca JSON yerine HTML döndürür.
 
-- Sipariş listesi, duruma göre filtre, yeni sipariş formu, öde ve iptal düğmeleri (yalnızca "Yeni" siparişlerde), onaylı sil düğmesi (ödenmiş ve iptal edilmiş siparişlerde).
+- Kayıt, giriş ve çıkış sayfaları; menüde giriş yapan kişinin adı ve yöneticiyse "Yönetici" rozeti.
+- Sipariş listesi, duruma göre filtre, yeni sipariş formu (müşteri adı hesaptan gelir), öde ve iptal düğmeleri (yalnızca "Yeni" siparişlerde), onaylı sil düğmesi (ödenmiş ve iptal edilmiş siparişlerde, yalnızca yöneticiye görünür).
 - Biçim kontrolü `[Required]`/`[StringLength]` ile, iş kuralı kontrolü Domain'de: Domain hatası formun üstünde gösterilir (Api'deki 400 karşılığı), eşzamanlılık çakışması liste üstünde uyarı olarak gösterilir (Api'deki 409 karşılığı).
 - Durum değiştiren işlemler `POST` + anti-forgery token ile yapılır; kayıttan sonra yönlendirme (PRG) uygulanır, F5 işlemi tekrarlamaz.
 - Kültür `tr-TR` sabittir: tutar `149,90`, para birimi `₺`, tarihler Türkçe biçimde görünür.
@@ -117,7 +144,7 @@ Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json
 dotnet test
 ```
 
-Domain kuralları, servisler (Moq ile sahte repository ve yayınlayıcı), hata işleyiciler ve `EfSiparisRepository` (EF InMemory) test edilir: 37 test. Testler Docker gerektirmez. Web controller'ı için test henüz yoktur.
+Domain kuralları, servisler (Moq ile sahte repository, yayınlayıcı ve giriş yapmış kullanıcı), sahiplik ve yetki kuralları, hata işleyiciler ve `EfSiparisRepository` (EF InMemory), JWT üretimi test edilir: 53 test. Testler Docker gerektirmez. Web controller'ı için test henüz yoktur.
 
 ## CI/CD (GitHub Actions)
 
@@ -145,6 +172,8 @@ docker build -f src/SiparisLab.Worker/Dockerfile -t siparislab-worker:local .
 ConnectionStrings__Siparis=Host=host.docker.internal;Port=5432;Database=projemdb;Username=postgres;Password=<POSTGRES_PASSWORD>
 RabbitMq__Host=host.docker.internal
 RabbitMq__Sifre=<RABBITMQ_PASSWORD>
+Jwt__Anahtar=<EN_AZ_32_KARAKTER_RASTGELE_METIN>
+Admin__Sifre=<YONETICI_SIFRESI>
 ```
 
 ve çalıştır:
@@ -161,7 +190,9 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 - **Mesaj kaybolmasın:** durable kuyruk, persistent mesaj, manuel onay (`autoAck: false`), `prefetch = 1`.
 - **Zehirli mesaj sonsuz döngüye girmesin:** işlenemeyen mesaj `Nack(requeue: false)` ile reddedilir ve dead-letter ayarıyla `siparis-olaylari.hata` kuyruğuna taşınır.
 - **Eşzamanlı değişiklik:** PostgreSQL `xmin` sütunu eşzamanlılık belirteci olarak kullanılır; aynı siparişi iki istek aynı anda değiştirirse ikincisi `409` (Web'de uyarı) alır.
-- **Sırlar repoda yok:** şifreler `.env`, `dotnet user-secrets` ve `appsettings.Development.json` ile verilir, hiçbiri git'e girmez.
+- **Sırlar repoda yok:** şifreler, JWT anahtarı ve yönetici şifresi `.env`, `dotnet user-secrets` ve `appsettings.Development.json` ile verilir, hiçbiri git'e girmez. Yönetici hesabı migration'la şifresiz gelir, şifreyi açılışta `KimlikTohumlayici` verir.
+- **Kimlik Domain'in dışında:** Identity (`Kullanici`, roller, şifre) Infrastructure'dadır. Domain'deki `Siparis` yalnızca sahibinin kimliğini (`MusteriId`) tutar. Application "şu an kim giriş yapmış?" sorusunu `IAktifKullanici` arayüzüyle sorar; Web'de cevabı cookie, Api'de JWT verir. Sahiplik ve yetki kuralları bu yüzden tek yerde (servislerde) durur.
+- **Cookie ve JWT birlikte:** tarayıcı için cookie (kolay, HttpOnly), Api istemcileri (ileride chatbot) için JWT (sunucu oturum tutmaz).
 
 ## Bilinen sınırlar ve sonraki adımlar
 

@@ -1,9 +1,12 @@
 // src/SiparisLab.Api/Controllers/SiparisIptalController.cs
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Application;
 
 namespace SiparisLab.Api.Controllers;
 
+// [Authorize]: geçerli JWT olmadan gelen istek buraya hiç girmez, 401 döner.
+[Authorize]
 [ApiController]
 [Route("api/siparisler")]
 [Produces("application/json")]
@@ -22,6 +25,7 @@ public class SiparisIptalController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> IptalEt(Guid id, CancellationToken ct)
         => await _servis.IptalEtAsync(id, ct) ? NoContent() : NotFound();
 }

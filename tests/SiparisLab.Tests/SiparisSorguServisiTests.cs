@@ -7,32 +7,89 @@ namespace SiparisLab.Tests;
 public class SiparisSorguServisiTests
 {
     private readonly Mock<ISiparisOkuyucu> _okuyucu = new();
-    private readonly SiparisSorguServisi _servis;
 
-    public SiparisSorguServisiTests()
+    private SiparisSorguServisi Servis(IAktifKullanici? kullanici = null)
+        => new(_okuyucu.Object, kullanici ?? SahteKullanici.Musteri());
+
+    private Siparis OkuyucuDondurur(string sahipId)
     {
-        _servis = new SiparisSorguServisi(_okuyucu.Object);
-    }
-    [Fact]
-    public async Task Getir_okuyucudan_gelen_siparisi_doner()
-    {
-        var siparis = new Siparis("Ali", 10m);
+        var siparis = new Siparis(sahipId, "Ali", 10m);
         _okuyucu
             .Setup(o => o.IdIleGetirAsync(siparis.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(siparis);
-        var sonuc = await _servis.GetirAsync(siparis.Id);
+        return siparis;
+    }
+
+    [Fact]
+    public async Task Getir_okuyucudan_gelen_siparisi_doner()
+    {
+        var siparis = OkuyucuDondurur(SahteKullanici.MusteriId);
+        var sonuc = await Servis().GetirAsync(siparis.Id);
         Assert.Same(siparis, sonuc);
     }
+
+    [Fact]
+    public async Task Musteri_baskasinin_siparisini_goremez()
+    {
+        var siparis = OkuyucuDondurur(SahteKullanici.BaskaMusteriId);
+
+        var sonuc = await Servis().GetirAsync(siparis.Id);
+
+        Assert.Null(sonuc);   // "yok" gibi davranır: başkasının siparişinin var olduğu bile sızmaz
+    }
+
+    [Fact]
+    public async Task Admin_her_siparisi_gorur()
+    {
+        var siparis = OkuyucuDondurur(SahteKullanici.BaskaMusteriId);
+
+        var sonuc = await Servis(SahteKullanici.Admin()).GetirAsync(siparis.Id);
+
+        Assert.Same(siparis, sonuc);
+    }
+
     [Fact]
     public async Task Listele_durum_filtresini_okuyucuya_iletir()
     {
         _okuyucu
-            .Setup(o => o.ListeleAsync(SiparisDurumu.Odendi, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Siparis> { new("Ali", 10m) });
+            .Setup(o => o.ListeleAsync(SiparisDurumu.Odendi, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Siparis> { new(SahteKullanici.MusteriId, "Ali", 10m) });
 
-        var sonuc = await _servis.ListeleAsync(SiparisDurumu.Odendi);
+        var sonuc = await Servis().ListeleAsync(SiparisDurumu.Odendi);
 
         Assert.Single(sonuc);
-        _okuyucu.Verify(o => o.ListeleAsync(SiparisDurumu.Odendi, It.IsAny<CancellationToken>()), Times.Once);
+        _okuyucu.Verify(o => o.ListeleAsync(SiparisDurumu.Odendi, It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Musteri_yalnizca_kendi_siparislerini_listeler()
+    {
+        _okuyucu
+            .Setup(o => o.ListeleAsync(It.IsAny<SiparisDurumu?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Siparis>());
+
+        await Servis().ListeleAsync();
+
+        _okuyucu.Verify(o => o.ListeleAsync(null, SahteKullanici.MusteriId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Admin_tum_siparisleri_listeler()
+    {
+        _okuyucu
+            .Setup(o => o.ListeleAsync(It.IsAny<SiparisDurumu?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Siparis>());
+
+        await Servis(SahteKullanici.Admin()).ListeleAsync();
+
+        _okuyucu.Verify(o => o.ListeleAsync(null, null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Giris_yapmamis_kullanici_listeleyemez()
+    {
+        await Assert.ThrowsAsync<YetkiHatasi>(() => Servis(SahteKullanici.GirisYapmamis()).ListeleAsync());
+
+        _okuyucu.VerifyNoOtherCalls();
     }
 }

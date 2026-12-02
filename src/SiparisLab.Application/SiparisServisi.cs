@@ -7,16 +7,21 @@ public class SiparisServisi
 {
     private readonly ISiparisYazici _yazici;
     private readonly ISiparisOlayYayinlayici _yayinlayici;
+    private readonly IAktifKullanici _kullanici;
 
-    public SiparisServisi(ISiparisYazici yazici, ISiparisOlayYayinlayici yayinlayici)
+    public SiparisServisi(ISiparisYazici yazici, ISiparisOlayYayinlayici yayinlayici, IAktifKullanici kullanici)
     {
         _yazici = yazici;
         _yayinlayici = yayinlayici;
+        _kullanici = kullanici;
     }
 
-    public async Task<Siparis> SiparisOlusturAsync(string musteriAdi, decimal tutar, CancellationToken ct = default)
+    // Sipariş her zaman giriş yapan kişi adına açılır; müşteri adı formdan değil hesaptan gelir.
+    // Böylece kimse başkası adına sipariş açamaz.
+    public async Task<Siparis> SiparisOlusturAsync(decimal tutar, CancellationToken ct = default)
     {
-        var siparis = new Siparis(musteriAdi, tutar);
+        var musteriId = _kullanici.GirisYapmisId();
+        var siparis = new Siparis(musteriId, _kullanici.AdSoyad ?? "", tutar);
 
         await _yazici.EkleAsync(siparis, ct);
         await _yayinlayici.YayinlaAsync(
