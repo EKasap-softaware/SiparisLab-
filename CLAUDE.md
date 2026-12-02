@@ -75,7 +75,20 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - Commit mesajı Türkçe, önek ile: `feat:`, `fix:`, `test:`, `ci:`, `cd:`, `docs:`. Küçük ve anlamlı commit.
 - Yalnızca **kendi, henüz PR'a girmemiş** dalında `--force-with-lease`. `main`'de ve ortak dalda asla.
 - Hata yapılan commit'i geri almak için `git revert` (`--no-edit`), geçmiş yeniden yazma değil.
-- Uzak depo adı `SiparisLab-` (sonda tire var).
+- Uzak depo (remote) adı `origin`; GitHub'daki depo adı `SiparisLab-` (sonda tire var).
+
+## Dokümantasyon ve sürümler
+
+Her iş bitince Claude dokümanları günceller, kullanıcıya hangi dosyaya ne yazdığını söyler ve git komutlarını verir; commit'i kullanıcı atar.
+
+| Dosya | Ne yazılır | Ne zaman |
+| --- | --- | --- |
+| `CHANGELOG.md` | **Ne değişti** (kullanıcının gözünden): Eklendi / Değişti / Düzeltildi / Kaldırıldı, PR numarasıyla | Her PR'da `[Yayınlanmadı]` altına; sürüm çıkınca o başlık `[x.y.z] - tarih` olur |
+| `README.md` | **Nasıl kullanılır**: kurulum, adresler, Api tablosu, mimari | Kullanım ya da adres değiştiğinde |
+| `CLAUDE.md` | **Claude için kurallar**: mimari kurallar, kodlama kuralları, tuzaklar | Yeni bir kural ya da tuzak çıktığında |
+| PR açıklaması | **Neden** böyle yapıldı, kural değiştiyse nedeni | Her PR'da (dosya değil, GitHub'da) |
+
+Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan değişiklik -> 1.0 öncesinde MINOR, sonrasında MAJOR). Sürüm etiketi `vX.Y.Z` (`git tag`), birleşmiş `main` commit'ine konur.
 
 ## CI/CD
 
