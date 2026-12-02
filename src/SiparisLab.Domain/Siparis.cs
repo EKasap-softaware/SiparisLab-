@@ -6,14 +6,19 @@ public class Siparis
     private Siparis()
     {
     }
-    public Siparis(string musteriAdi, decimal tutar)
+    // musteriId: siparişin sahibi olan kullanıcının kimliği. Domain kullanıcının nasıl giriş yaptığını
+    // (Identity, cookie, JWT) bilmez; yalnızca "bu sipariş kimin" bilgisini tutar.
+    public Siparis(string musteriId, string musteriAdi, decimal tutar)
     {
+        if (string.IsNullOrWhiteSpace(musteriId))
+            throw new DomainHatasi("Siparişin bir müşterisi olmalı.");
         if (string.IsNullOrWhiteSpace(musteriAdi))
             throw new DomainHatasi("Müşteri adı boş olamaz.");
         if (tutar <=0)
             throw new DomainHatasi("Tutar sıfırdan büyük olmalı.");
 
         Id = Guid.NewGuid();
+        MusteriId = musteriId;
         MusteriAdi = musteriAdi;
         Tutar = tutar;
         Durum = SiparisDurumu.Yeni;
@@ -21,6 +26,7 @@ public class Siparis
     }
     
     public Guid Id { get; private set; }
+    public string MusteriId { get; private set; } = null!;
     public string MusteriAdi { get; private set; } = null!;
     public decimal Tutar { get; private set; }
     public SiparisDurumu Durum { get; private set; }
@@ -36,6 +42,9 @@ public class Siparis
             throw new DomainHatasi("Sadece yeni siparişler iptal edilebilir.");
         Durum = SiparisDurumu.Iptal;
     }
+    public bool SahibiMi(string? kullaniciId)
+        => kullaniciId is not null && MusteriId == kullaniciId;
+
     // Silmenin kendisi altyapının işi; Domain yalnızca "silinebilir mi?" sorusunu yanıtlar.
     public void SilinmeyiDogrula()
     {

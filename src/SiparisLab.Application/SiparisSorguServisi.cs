@@ -6,15 +6,24 @@ namespace SiparisLab.Application;
 public class SiparisSorguServisi
 {
     private readonly ISiparisOkuyucu _okuyucu;
+    private readonly IAktifKullanici _kullanici;
 
-    public SiparisSorguServisi(ISiparisOkuyucu okuyucu)
+    public SiparisSorguServisi(ISiparisOkuyucu okuyucu, IAktifKullanici kullanici)
     {
         _okuyucu = okuyucu;
+        _kullanici = kullanici;
     }
 
-    public Task<Siparis?> GetirAsync(Guid id, CancellationToken ct = default)
-        => _okuyucu.IdIleGetirAsync(id, ct);
+    // Başkasının siparişi "yok" (null) döner: 403 yerine 404, böylece siparişin var olduğu bile sızmaz.
+    public async Task<Siparis?> GetirAsync(Guid id, CancellationToken ct = default)
+    {
+        var siparis = await _okuyucu.IdIleGetirAsync(id, ct);
+        return siparis is not null && _kullanici.SiparisiYonetebilir(siparis) ? siparis : null;
+    }
 
     public Task<List<Siparis>> ListeleAsync(SiparisDurumu? durum = null, CancellationToken ct = default)
-        => _okuyucu.ListeleAsync(durum, ct);
+    {
+        var musteriId = _kullanici.GirisYapmisId();
+        return _okuyucu.ListeleAsync(durum, _kullanici.AdminMi ? null : musteriId, ct);
+    }
 }

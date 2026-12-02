@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SiparisLab.Api;
+using SiparisLab.Application;
 using SiparisLab.Domain;
 
 namespace SiparisLab.Tests;
@@ -74,5 +75,18 @@ public class HataIsleyiciTests
             .TryHandleAsync(baglam, new DomainHatasi("x"), CancellationToken.None);
 
         Assert.False(islendi);
+    }
+
+    [Fact]
+    public async Task Yetki_hatasi_403_ve_mesaji_dondurur()
+    {
+        var baglam = YeniBaglam();
+
+        var islendi = await new YetkiHatasiIsleyici(ProblemDetails())
+            .TryHandleAsync(baglam, new YetkiHatasi("Sipariş silme yetkisi yalnızca yöneticidedir."), CancellationToken.None);
+
+        Assert.True(islendi);
+        Assert.Equal(StatusCodes.Status403Forbidden, baglam.Response.StatusCode);
+        Assert.Contains("yalnızca yöneticidedir", GovdeOku(baglam));
     }
 }

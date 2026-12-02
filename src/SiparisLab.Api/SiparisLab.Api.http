@@ -1,41 +1,58 @@
 # Visual Studio / VS Code (REST Client) ile istekleri tek tıkla göndermek için.
-# Değişken: {{siparisId}} yerine listeden bir Id yapıştır.
+# 1) "Giriş" isteğini gönder, yanıttaki token aşağıdaki {{token}} değişkenine otomatik dolar.
+# 2) {{siparisId}} yerine listeden bir Id yapıştır.
+# Şifreni bu dosyaya kaydetme (dosya git'e girer): göndermeden önce yaz, gönderdikten sonra sil.
 @host = http://localhost:5213
 @siparisId = 00000000-0000-0000-0000-000000000000
 
-### Sağlık kontrolü
+### Sağlık kontrolü (token istemez)
 GET {{host}}/health
 
-### Listele (filtre: Yeni, Odendi, Iptal)
-GET {{host}}/api/siparisler?durum=Yeni
-Accept: application/json
-
-### Oluştur -> 201 + Location
-POST {{host}}/api/siparisler
+### Giriş -> token
+# @name giris
+POST {{host}}/api/hesap/giris
 Content-Type: application/json
 
 {
-  "musteriAdi": "Ali",
-  "tutar": 150
+  "eposta": "admin@siparislab.local",
+  "sifre": "BURAYA_SIFRE"
 }
 
-### Doğrulama hatası -> 400 ValidationProblemDetails
+###
+@token = {{giris.response.body.$.token}}
+
+### Ben kimim?
+GET {{host}}/api/hesap/ben
+Authorization: Bearer {{token}}
+
+### Token'sız istek -> 401
+GET {{host}}/api/siparisler
+
+### Listele (müşteri kendininkini, admin hepsini; filtre: Yeni, Odendi, Iptal)
+GET {{host}}/api/siparisler?durum=Yeni
+Authorization: Bearer {{token}}
+
+### Oluştur -> 201 (müşteri adı token'dan gelir)
 POST {{host}}/api/siparisler
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "musteriAdi": "",
   "tutar": 150
 }
 
 ### Getir
 GET {{host}}/api/siparisler/{{siparisId}}
+Authorization: Bearer {{token}}
 
 ### Öde -> 204 (Yeni değilse 400)
 POST {{host}}/api/siparisler/{{siparisId}}/ode
+Authorization: Bearer {{token}}
 
 ### İptal -> 204 (Yeni değilse 400)
 POST {{host}}/api/siparisler/{{siparisId}}/iptal
+Authorization: Bearer {{token}}
 
-### Sil -> 204 (Yeni ise 400)
+### Sil -> 204 (admin değilse 403, Yeni ise 400)
 DELETE {{host}}/api/siparisler/{{siparisId}}
+Authorization: Bearer {{token}}

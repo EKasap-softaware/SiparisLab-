@@ -20,7 +20,7 @@ public class EfSiparisRepositoryTests
     public async Task EkleAsync_siparisi_veritabanina_yazar()
     {
         var ad = Guid.NewGuid().ToString();
-        var siparis = new Siparis("Ali", 150m);
+        var siparis = new Siparis(SahteKullanici.MusteriId, "Ali", 150m);
 
         await using (var yazmaBaglam = YeniBaglam(ad))
             await new EfSiparisRepository(yazmaBaglam).EkleAsync(siparis);
@@ -47,7 +47,7 @@ public class EfSiparisRepositoryTests
     public async Task KaydetAsync_okunup_degistirilen_siparisi_yazar()
     {
         var ad = Guid.NewGuid().ToString();
-        var siparis = new Siparis("Ali", 150m);
+        var siparis = new Siparis(SahteKullanici.MusteriId, "Ali", 150m);
         await using (var b1 = YeniBaglam(ad))
             await new EfSiparisRepository(b1).EkleAsync(siparis);
 
@@ -68,7 +68,7 @@ public class EfSiparisRepositoryTests
     public async Task SilAsync_siparisi_veritabanindan_siler()
     {
         var ad = Guid.NewGuid().ToString();
-        var siparis = new Siparis("Ali", 150m);
+        var siparis = new Siparis(SahteKullanici.MusteriId, "Ali", 150m);
         siparis.IptalEt();
         await using (var b1 = YeniBaglam(ad))
             await new EfSiparisRepository(b1).EkleAsync(siparis);
@@ -89,8 +89,8 @@ public class EfSiparisRepositoryTests
     public async Task ListeleAsync_duruma_gore_filtreler()
     {
         var ad = Guid.NewGuid().ToString();
-        var yeni = new Siparis("Ali", 10m);
-        var odenen = new Siparis("Veli", 20m);
+        var yeni = new Siparis(SahteKullanici.MusteriId, "Ali", 10m);
+        var odenen = new Siparis(SahteKullanici.MusteriId, "Veli", 20m);
         odenen.Ode();
 
         await using (var yazma = YeniBaglam(ad))
@@ -112,15 +112,37 @@ public class EfSiparisRepositoryTests
     }
 
     [Fact]
+    public async Task ListeleAsync_musteriye_gore_filtreler()
+    {
+        var ad = Guid.NewGuid().ToString();
+        await using (var yazma = YeniBaglam(ad))
+        {
+            var repo = new EfSiparisRepository(yazma);
+            await repo.EkleAsync(new Siparis(SahteKullanici.MusteriId, "Ali", 10m));
+            await repo.EkleAsync(new Siparis(SahteKullanici.BaskaMusteriId, "Veli", 20m));
+        }
+
+        await using var okuma = YeniBaglam(ad);
+        var okuyucu = new EfSiparisRepository(okuma);
+
+        var alininkiler = await okuyucu.ListeleAsync(musteriId: SahteKullanici.MusteriId);
+        var hepsi = await okuyucu.ListeleAsync();
+
+        Assert.Single(alininkiler);
+        Assert.Equal("Ali", alininkiler[0].MusteriAdi);
+        Assert.Equal(2, hepsi.Count);
+    }
+
+    [Fact]
     public async Task ListeleAsync_en_yeni_siparisi_basa_koyar()
     {
         var ad = Guid.NewGuid().ToString();
-        var eski = new Siparis("Eski", 10m);
+        var eski = new Siparis(SahteKullanici.MusteriId, "Eski", 10m);
         await using (var yazma = YeniBaglam(ad))
             await new EfSiparisRepository(yazma).EkleAsync(eski);
 
         await Task.Delay(20);
-        var yeni = new Siparis("Yeni", 10m);
+        var yeni = new Siparis(SahteKullanici.MusteriId, "Yeni", 10m);
         await using (var yazma = YeniBaglam(ad))
             await new EfSiparisRepository(yazma).EkleAsync(yeni);
 

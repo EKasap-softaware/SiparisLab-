@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
@@ -12,9 +13,32 @@ var rabbitmq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqAyarlari
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// Identity: kullanıcı/rol tabloları, şifre hash'leme, giriş/çıkış ve oturum cookie'si.
+// Şifre ve kilitlenme kuralları KimlikSecenekleri'nde (Api ile ortak).
+builder.Services.AddIdentity<Kullanici, IdentityRole>(KimlikSecenekleri.Uygula)
+    .AddEntityFrameworkStores<SiparisDbContext>()
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<TurkceKimlikHatalari>()
+    .AddClaimsPrincipalFactory<KullaniciClaimsFactory>();   // cookie'ye "ad_soyad" da yazılsın
+
+// Oturum cookie'si: giriş yapmamış kişi korumalı sayfaya girerse LoginPath'e yönlendirilir.
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.LoginPath = "/Hesap/Giris";
+    o.LogoutPath = "/Hesap/Cikis";
+    o.AccessDeniedPath = "/Hesap/ErisimYok";
+    o.Cookie.Name = "SiparisLab.Oturum";
+    o.Cookie.HttpOnly = true;              // JavaScript cookie'yi okuyamaz (XSS ile çalınamaz)
+    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    o.SlidingExpiration = true;            // kullanıldıkça süre uzar
+});
+
 builder.Services.AltyapiEkle(baglantiMetni,rabbitmq);
 builder.Services.UygulamaEkle();
 var app = builder.Build();
+
+// Admin hesabının şifresi yoksa gizli ayardan (Admin:Sifre) verilir; varsa dokunulmaz.
+await KimlikTohumlayici.AdminSifresiniAyarlaAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -36,6 +60,8 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 app.UseRouting();
 
+// Sıra önemli: önce cookie'den "kimsin?" (authentication), sonra "girebilir misin?" (authorization).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

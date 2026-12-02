@@ -10,15 +10,12 @@
     @* ModelOnly: belirli bir alana ait olmayan hatalar, yani Domain hatası *@
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-    <div class="mb-3">
-        <label asp-for="MusteriAdi" class="form-label"></label>
-        <input asp-for="MusteriAdi" class="form-control" autofocus />
-        <span asp-validation-for="MusteriAdi" class="text-danger"></span>
-    </div>
+    @* Müşteri alanı yok: sipariş giriş yapan kişi adına açılır *@
+    <p class="text-muted">Sipariş <strong>@User.FindFirst(SiparisLab.Infrastructure.KimlikClaimTurleri.AdSoyad)?.Value</strong> adına oluşturulacak.</p>
 
     <div class="mb-3">
         <label asp-for="Tutar" class="form-label"></label>
-        <input asp-for="Tutar" class="form-control" placeholder="149,90" />
+        <input asp-for="Tutar" class="form-control" placeholder="149,90" autofocus />
         <span asp-validation-for="Tutar" class="text-danger"></span>
     </div>
 

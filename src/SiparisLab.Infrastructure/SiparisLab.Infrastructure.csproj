@@ -4,7 +4,13 @@
     <ProjectReference Include="..\SiparisLab.Application\SiparisLab.Application.csproj" />
   </ItemGroup>
 
+  <!-- HttpContext'e (cookie/JWT'deki kullanıcı) erişmek için ASP.NET Core paylaşılan çatısı -->
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.23" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.*">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

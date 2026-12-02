@@ -66,8 +66,16 @@
     <h2>SiparisLab — İstek & Akış İzleme Ekranı</h2>
 
     <div class="card">
+        <h3>0. Giriş (POST /api/hesap/giris)</h3>
+        <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" />
+        <input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" />
+        <button onclick="girisYap()">Giriş</button>
+        <button onclick="cikisYap()">Çıkış</button>
+        <p id="oturum">Giriş yapılmadı. Sipariş istekleri 401 döner.</p>
+    </div>
+
+    <div class="card">
         <h3>1. Yeni Sipariş Oluştur (POST /api/siparisler)</h3>
-        <input id="musteriAdi" type="text" placeholder="Müşteri adı (örn. Ali)" value="Ali" />
         <input id="tutar" type="number" step="0.01" placeholder="Tutar (örn. 150)" value="150" />
         <button onclick="siparisOlustur()">Sipariş Ver</button>
     </div>
@@ -104,18 +112,23 @@
     <script>
     const baseUrl = "/api/siparisler";
 
+    // Token yalnızca bu sayfanın belleğinde tutulur (sayfa yenilenince gider).
+    // localStorage'a yazılmaz: sayfaya sızan bir script oradan token'ı çalabilirdi.
+    let token = null;
+    let adminMi = false;
+
     function logYaz(baslik, veri) {
       const el = document.getElementById("logKutusu");
       const zaman = new Date().toLocaleTimeString("tr-TR");
-      el.textContent = `[${zaman}] ${baslik}
-` + JSON.stringify(veri, null, 2) + "
-
-" + el.textContent;
+      el.textContent = `[${zaman}] ${baslik}\n` + JSON.stringify(veri, null, 2) + "\n\n" + el.textContent;
     }
 
-    async function istekYap(yol, secenekler) {
+    // Her isteğe "Authorization: Bearer <token>" başlığını ekler; Api kimliği buradan okur.
+    async function istekYap(yol, secenekler = {}) {
+      const basliklar = { ...(secenekler.headers || {}) };
+      if (token) basliklar["Authorization"] = `Bearer ${token}`;
       try {
-        return await fetch(yol, secenekler);
+        return await fetch(yol, { ...secenekler, headers: basliklar });
       } catch (hata) {
         logYaz("Bağlantı hatası (Api çalışıyor mu?)", String(hata));
         return null;
@@ -128,15 +141,46 @@
       try { return JSON.parse(metin); } catch { return metin; }
     }
 
+    async function girisYap() {
+      const eposta = document.getElementById("eposta").value;
+      const sifre = document.getElementById("sifre").value;
+      const res = await istekYap("/api/hesap/giris", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eposta, sifre })
+      });
+      if (!res) return;
+      const govde = await govdeOku(res);
+      if (!res.ok) {
+        logYaz(`POST /api/hesap/giris -> HTTP ${res.status}`, govde);
+        return;
+      }
+      token = govde.token;
+      logYaz(`POST /api/hesap/giris -> HTTP ${res.status}`, { gecerlilikSonu: govde.gecerlilikSonu, token: token.slice(0, 20) + "..." });
+
+      const ben = await istekYap("/api/hesap/ben");
+      const bilgi = await govdeOku(ben);
+      adminMi = (bilgi.roller || []).includes("Admin");
+      document.getElementById("oturum").textContent = `Giriş yapıldı: ${bilgi.adSoyad} (${(bilgi.roller || []).join(", ")})`;
+      document.getElementById("sifre").value = "";
+      await siparisleriGetir();
+    }
+
+    function cikisYap() {
+      token = null;   // JWT sunucuda saklanmaz; "çıkış" token'ı unutmaktır
+      adminMi = false;
+      document.getElementById("oturum").textContent = "Giriş yapılmadı. Sipariş istekleri 401 döner.";
+      document.getElementById("siparisTablo").replaceChildren();
+    }
+
     async function siparisOlustur() {
-      const musteriAdi = document.getElementById("musteriAdi").value;
       const tutar = parseFloat(document.getElementById("tutar").value);
       const baslangic = performance.now();
 
       const res = await istekYap(baseUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ musteriAdi, tutar })
+        body: JSON.stringify({ tutar })
       });
       if (!res) return;
 
@@ -162,6 +206,7 @@
       const durum = document.getElementById("durumFiltre").value;
       const url = durum ? `${baseUrl}?durum=${encodeURIComponent(durum)}` : baseUrl;
       const res = await istekYap(url);
+      if (res && !res.ok) logYaz(`GET ${url} -> HTTP ${res.status}`, await govdeOku(res));
       const liste = res && res.ok ? await res.json() : [];
 
       const tbody = document.getElementById("siparisTablo");
@@ -172,13 +217,13 @@
         tr.append(hucre(s.id), hucre(s.musteriAdi), hucre(s.tutar), hucre(s.durum));
 
         const islem = document.createElement("td");
-        if (s.durum === "Yeni" || s.durum === 0) {
+        if (s.durum === "Yeni") {
           islem.append(
             dugme("Öde", () => siparisIslem(s.id, "ode")),
             dugme("İptal", () => siparisIslem(s.id, "iptal"))
           );
-        } else {
-          // Ödenmiş ve iptal edilmiş sipariş silinebilir (kural Domain'de: SilinmeyiDogrula)
+        } else if (adminMi) {
+          // Ödenmiş ve iptal edilmiş sipariş silinebilir, yalnızca yönetici (kural serviste)
           islem.append(dugme("Sil", () => siparisSil(s.id)));
         }
         tr.append(islem);
@@ -200,8 +245,6 @@
       logYaz(`DELETE /api/siparisler/${id} -> HTTP ${res.status}`, await govdeOku(res));
       await siparisleriGetir();
     }
-
-    siparisleriGetir();
     </script>
 </body>
 </html>
