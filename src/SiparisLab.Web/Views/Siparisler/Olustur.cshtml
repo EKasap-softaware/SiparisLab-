@@ -1,0 +1,39 @@
+﻿@model SiparisOlusturViewModel
+@{
+    ViewData["Title"] = "Yeni sipariş";
+}
+
+<h1>Yeni sipariş</h1>
+
+@* asp-action: form adresini üretir ve gizli anti-forgery token alanını ekler *@
+<form asp-action="Olustur" method="post" class="col-md-6">
+    @* ModelOnly: belirli bir alana ait olmayan hatalar, yani Domain hatası *@
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="MusteriAdi" class="form-label"></label>
+        <input asp-for="MusteriAdi" class="form-control" autofocus />
+        <span asp-validation-for="MusteriAdi" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Tutar" class="form-label"></label>
+        <input asp-for="Tutar" class="form-control" placeholder="149,90" />
+        <span asp-validation-for="Tutar" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Oluştur</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // jQuery Validation varsayılan olarak sadece "149.90" biçimini kabul ediyor.
+        // Sunucu Türkçe (tr-TR) çalıştığı için "149,90" bekliyoruz; noktalı yazım 14990 olarak okunurdu.
+        $.validator.methods.number = function (value, element) {
+            return this.optional(element) || /^\d+(,\d{1,2})?$/.test(value);
+        };
+        $.validator.messages.number = "Tutarı 149,90 biçiminde yaz.";
+    </script>
+}

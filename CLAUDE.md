@@ -1,0 +1,93 @@
+# SiparisLab
+
+Sipariş oluşturan, ödeyen ve iptal eden .NET 9 sistemi: PostgreSQL (EF Core), RabbitMQ (olay + Worker), REST API, MVC arayüz, xUnit testleri, GitHub Actions CI/CD. Bir **öğrenme projesidir**; kullanıcı işe girmek için .NET + EF Core + katmanlı mimari + test + RabbitMQ + CI/CD'yi "nasıl yapılır" düzeyinde öğreniyor.
+
+## Claude nasıl çalışmalı
+
+- **Türkçe yaz.** Terim ve kod adları projedeki gibi kalır.
+- **Öğretici ol:** her şeyin **neden** öyle olduğunu söyle, sadece sonucu verme. Komut veya kod anlatmadan önce çalıştır ve doğrula; doğrulamadığını "doğruladım" diye yazma.
+- **Öğrenmeyi engelleyen işleri kullanıcıya yaptır:** kod yazmak, test yazmak, git/GitHub akışı (dal, commit, push, PR, merge). Bunları adım adım tarif et, kullanıcı yazsın.
+- **Mekanik işleri kendin yap:** dokümantasyon, yapılandırma, şablon temizliği, doğrulama, kopyada derleme/deneme. Kullanıcı "her şeyi sen yap" derse kapsamı o mesajın söylediği kadar tut.
+- **Sormadan yapma:** commit, push, PR, silme, geçmiş yeniden yazma, kaydedilmemiş değişikliği geri alma. Kullanıcının çalışma klasöründeki kaydedilmemiş değişikliklere dokunma; denemeleri geçici bir kopyada (klon) yap, işin bitince sil.
+- **Şifre ve gizli bilgi** sohbete, koda, commit'e, doc'a yazılmaz. Değerleri ekrana basmadan işle (uzunluk ya da var/yok kontrolü yeterli).
+- Komut verirken kullanıcının terminaline dikkat et: genelde **Git Bash**, bazen Visual Studio Package Manager Console (PowerShell) ya da `cmd`. Üçünde tırnak, `\` ve `<` `>` kuralları farklıdır.
+
+## Yapı ve bağımlılık kuralı
+
+| Proje | Rol |
+| --- | --- |
+| `src/SiparisLab.Domain` | `Siparis` ve iş kuralları. Hiçbir şeye bağımlı değil |
+| `src/SiparisLab.Application` | Servisler (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSorguServisi`) ve arayüzler. `UygulamaEkle()` kayıtları |
+| `src/SiparisLab.Infrastructure` | EF Core (`SiparisDbContext`, `EfSiparisRepository`), RabbitMQ gerçek kodu, migration'lar. `AltyapiEkle()` kayıtları |
+| `src/SiparisLab.Api` | REST API (JSON), hata işleyiciler, `wwwroot/index.html` |
+| `src/SiparisLab.Web` | MVC arayüz (HTML), aynı Application servislerini kullanır |
+| `src/SiparisLab.Worker` | RabbitMQ'yu dinler, işleyicileri çalıştırır |
+| `tests/SiparisLab.Tests` | xUnit + Moq + EF InMemory |
+
+Ok içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. **Application EF Core'u ve RabbitMQ'yu tanımaz**; arayüzleri (`ISiparisYazici`, `ISiparisOkuyucu`, `ISiparisOlayYayinlayici`) Application'da tanımlanır, Infrastructure uygular, `Program.cs` bağlar. Domain'e altyapı bilgisi (xmin gibi) girmez.
+
+## Komutlar
+
+```bash
+dotnet build
+dotnet test
+dotnet test --filter "FullyQualifiedName~SiparisIptalServisiTests"   # tek sınıf
+docker compose up -d                                                   # PostgreSQL + RabbitMQ (.env gerekir)
+dotnet run --project src/SiparisLab.Api --launch-profile http          # http://localhost:5213
+dotnet run --project src/SiparisLab.Web --launch-profile http          # http://localhost:5270
+dotnet run --project src/SiparisLab.Worker
+dotnet tool restore
+dotnet ef migrations add Ad -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api
+dotnet ef database update   -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api
+```
+
+Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); önce durdur ya da kopyada derle.
+
+## Yapılandırma ve sırlar
+
+- `.env` (Docker şifreleri), `.env.api` (Api konteyneri), `src/SiparisLab.Web/appsettings.Development.json`: **git'e girmez**. `.env.example` şablondur.
+- Api ve Worker: `dotnet user-secrets` (`ConnectionStrings:Siparis`, `RabbitMq:Sifre`). Docker/CI: `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `RabbitMq__Host` ortam değişkenleri. İmajın içinde şifre yoktur.
+- `appsettings.json` dosyalarında şifre alanları boştur; bir şifreyi oraya yazma.
+
+## Kodlama kuralları
+
+- **İsimler Türkçe** (alan terimleri): `Siparis`, `MusteriAdi`, `SiparisServisi`. Asenkron metotlar `...Async` ile biter ve `CancellationToken ct = default` alır.
+- **Kurallar Domain'de:** `Siparis` constructor'ı geçersiz nesneyi reddeder, durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`). Hata `DomainHatasi` fırlatır.
+- **Yeni davranış = yeni sınıf:** ödeme ve iptal servisleri `SiparisServisi`'ni değiştirmeden eklendi. Var olan sınıfı değiştirmek yerine eklemeyi tercih et.
+- **Hata eşlemesi:** `DomainHatasi` -> Api'de 400, Web'de formun üstünde mesaj. `DbUpdateConcurrencyException` (xmin) -> Api'de 409, Web'de uyarı.
+- **Okuma ve yazma ayrı:** `ISiparisOkuyucu` (izlenen nesne döner, değişiklik için) ve `ISiparisYazici`. `ListeleAsync` `AsNoTracking` kullanır; değiştireceğin nesneyi `IdIleGetirAsync` ile oku.
+- Web: durum değiştiren işlemler `POST` + anti-forgery, sonra yönlendirme (PRG). Kültür `tr-TR`.
+
+## Testler
+
+- Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
+- Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Testler Docker gerektirmez (29 test).
+- Web controller'ı için test henüz yok.
+
+## Git ve GitHub
+
+- **`main` korumalı** (ruleset `main-koruma`): doğrudan push yok, PR zorunlu, `Build ve test` yeşil olmalı, yalnızca **squash and merge**, onay sayısı 0 (tek kişilik proje).
+- Dal adı küçük harf ve ASCII: `feat/...`, `fix/...`, `ci/...`, `cd/...`, `docs/...`. Bir dal bir iş. Birleşince sil.
+- Commit mesajı Türkçe, önek ile: `feat:`, `fix:`, `test:`, `ci:`, `cd:`, `docs:`. Küçük ve anlamlı commit.
+- Yalnızca **kendi, henüz PR'a girmemiş** dalında `--force-with-lease`. `main`'de ve ortak dalda asla.
+- Hata yapılan commit'i geri almak için `git revert` (`--no-edit`), geçmiş yeniden yazma değil.
+- Uzak depo adı `SiparisLab-` (sonda tire var).
+
+## CI/CD
+
+- `.github/workflows/ci.yml`: PR ve `main`'e push'ta restore, build, test.
+- `.github/workflows/docker.yml`: PR'da Api ve Worker imajlarını yalnızca derler; `main`'de `ghcr.io/<sahip>/siparislab-api|worker` olarak `latest` ve `sha-...` etiketleriyle yayınlar (`GITHUB_TOKEN`, `packages: write`).
+- İş akışlarında `permissions` en az yetkiyle tutulur, eylemler sürüm etiketiyle sabitlenir.
+
+## Bilinen tuzaklar
+
+- Konteynerin içindeki `localhost` konteynerin kendisidir; bilgisayardaki servisler için `host.docker.internal`.
+- Visual Studio'nun **Container (Dockerfile)** profili `user-secrets` ve `.env.api` kullanmaz; şifre boş kalır ve RabbitMQ `ACCESS_REFUSED` verir. Normal çalıştırma için `http` profili.
+- Bir RabbitMQ kuyruğunun ayarını (arguments, dead-letter) değiştirirsen `PRECONDITION_FAILED` alırsın: kuyruğu panelden sil, uygulama yeniden kursun.
+- `xmin` migration'ı `AddColumn` içerir ama Npgsql sistem sütununu SQL'e yazmaz; tabloda değişiklik olmaz.
+- Docker Desktop kapalıyken `docker` komutları "cannot find the file specified" der.
+
+## Bilinen sınırlar
+
+Outbox yok (kayıt sonrası RabbitMQ erişilemezse olay yayınlanmaz), idempotency yok (mesaj en az bir kez teslim edilir), listeleme sayfalama yapmaz, Web için Dockerfile/imaj yok, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
