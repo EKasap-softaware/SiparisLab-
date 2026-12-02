@@ -1,0 +1,41 @@
+root = true
+
+# Tüm dosyalar
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,csproj,props,targets}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# C#
+[*.cs]
+# namespace X;  (dosya kapsamlı, fazladan girinti yok)
+csharp_style_namespace_declarations = file_scoped:warning
+# using'ler: önce System.*, sonra alfabetik; namespace'in dışında
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_using_directive_placement = outside_namespace:warning
+# Kullanılmayan using uyarısı
+dotnet_diagnostic.IDE0005.severity = warning
+# Tür belliyse var
+csharp_style_var_when_type_is_apparent = true:suggestion
+# Özel alanlar _ile başlar: _okuyucu, _yazici
+dotnet_naming_rule.ozel_alanlar.symbols = ozel_alan
+dotnet_naming_rule.ozel_alanlar.style = alt_cizgi_ile
+dotnet_naming_rule.ozel_alanlar.severity = suggestion
+dotnet_naming_symbols.ozel_alan.applicable_kinds = field
+dotnet_naming_symbols.ozel_alan.applicable_accessibilities = private
+dotnet_naming_style.alt_cizgi_ile.required_prefix = _
+dotnet_naming_style.alt_cizgi_ile.capitalization = camel_case
+
+# EF Core'un ürettiği migration dosyalarına dokunma
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_diagnostic.IDE0005.severity = none

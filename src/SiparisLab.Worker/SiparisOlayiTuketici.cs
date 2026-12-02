@@ -1,9 +1,10 @@
-﻿// src/SiparisLab.Worker/SiparisOlayiTuketici.cs
-using System.Text.Json;
+﻿using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-using SiparisLab.Application;
+using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Olaylar;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Mesajlasma;
 
 namespace SiparisLab.Worker;
 

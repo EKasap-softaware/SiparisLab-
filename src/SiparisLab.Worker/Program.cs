@@ -1,7 +1,7 @@
-// src/SiparisLab.Worker/Program.cs
-using SiparisLab.Application;
+using SiparisLab.Application.Arayuzler;
 using SiparisLab.Infrastructure;
 using SiparisLab.Worker;
+using SiparisLab.Worker.Isleyiciler;
 
 var builder = Host.CreateApplicationBuilder(args);
 

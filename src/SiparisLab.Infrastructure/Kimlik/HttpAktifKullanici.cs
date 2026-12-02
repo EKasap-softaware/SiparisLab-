@@ -1,7 +1,6 @@
-// src/SiparisLab.Infrastructure/Kimlik/HttpAktifKullanici.cs
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using SiparisLab.Application;
+using SiparisLab.Application.Yetki;
 
 namespace SiparisLab.Infrastructure;
 

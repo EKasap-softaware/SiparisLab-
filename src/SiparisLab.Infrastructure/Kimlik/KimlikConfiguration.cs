@@ -1,8 +1,7 @@
-// src/SiparisLab.Infrastructure/Kimlik/KimlikConfiguration.cs
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SiparisLab.Application;
+using SiparisLab.Application.Yetki;
 
 namespace SiparisLab.Infrastructure;
 

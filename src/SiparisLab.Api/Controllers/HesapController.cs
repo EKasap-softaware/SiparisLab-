@@ -1,9 +1,8 @@
-// src/SiparisLab.Api/Controllers/HesapController.cs
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application;
+using SiparisLab.Application.Yetki;
 using SiparisLab.Infrastructure;
 
 namespace SiparisLab.Api.Controllers;

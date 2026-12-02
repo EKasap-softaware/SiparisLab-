@@ -20,6 +20,19 @@ tests/
   SiparisLab.Tests           xUnit + Moq + EF InMemory
 ```
 
+Her projenin içinde dosyalar türüne göre klasördedir; namespace klasörle aynıdır (`Application/Servisler/SiparisServisi.cs` -> `SiparisLab.Application.Servisler`):
+
+| Proje | Klasörler |
+| --- | --- |
+| Application | `Arayuzler/` (okuyucu, yazıcı, olay yayınlayıcı), `Servisler/`, `Olaylar/`, `Yetki/` (`IAktifKullanici`, `Roller`, `YetkiHatasi`) |
+| Infrastructure | `Veritabani/` (DbContext, repository, EF ayarları), `Mesajlasma/` (RabbitMQ), `Kimlik/` (Identity), `Migrations/` |
+| Api | `Controllers/`, `Sozlesmeler/` (istek/yanıt DTO'ları), `HataIsleyiciler/`, `Kimlik/` (JWT) |
+| Web | `Controllers/`, `Models/`, `Views/` |
+| Worker | `Isleyiciler/`, `SiparisOlayiTuketici` |
+| Tests | Test edilen projeye göre: `Domain/`, `Application/`, `Infrastructure/`, `Api/`, `Ortak/` (`SahteKullanici`) |
+
+Kod stili kuralları (dosya kapsamlı namespace, using sırası, `_alan` adları) kökteki `.editorconfig`'dedir. Kontrol: `dotnet format style --verify-no-changes`.
+
 Bağımlılık oku içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application, EF Core ve RabbitMQ'yu hiç tanımaz; arayüzleri Infrastructure uygular ve Api/Web/Worker `Program.cs` içinde bağlar (composition root). Servis kayıtları `UygulamaEkle()`, altyapı kayıtları `AltyapiEkle()` uzantı metotlarında tek yerde durur.
 
 **Sipariş oluşturma akışı:** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisServisi` -> veritabanına kaydet -> `SiparisOlusturuldu` olayını RabbitMQ'ya yaz -> Worker mesajı alır, işleyicileri çalıştırır (log, e-posta simülasyonu), işlem bitince onay (ack) verir.

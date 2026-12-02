@@ -1,5 +1,5 @@
-﻿// src/SiparisLab.Application/UygulamaServisleri.cs
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SiparisLab.Application.Servisler;
 
 namespace SiparisLab.Application;
 

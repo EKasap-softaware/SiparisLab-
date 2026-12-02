@@ -1,13 +1,14 @@
-﻿// src/SiparisLab.Api/Program.cs
-using System.Text;
+﻿using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SiparisLab.Api;
+using SiparisLab.Api.HataIsleyiciler;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Veritabani;
 
 var builder = WebApplication.CreateBuilder(args);
 

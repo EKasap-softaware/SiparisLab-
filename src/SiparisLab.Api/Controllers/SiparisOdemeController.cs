@@ -1,7 +1,6 @@
-// src/SiparisLab.Api/Controllers/SiparisOdemeController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application;
+using SiparisLab.Application.Servisler;
 
 namespace SiparisLab.Api.Controllers;
 

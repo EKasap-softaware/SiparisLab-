@@ -1,4 +1,3 @@
-// src/SiparisLab.Api/Kimlik/TokenUretici.cs
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;

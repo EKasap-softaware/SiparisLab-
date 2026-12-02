@@ -52,6 +52,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 ## Kodlama kuralları
 
+- **Klasör = namespace:** yeni dosya türüne uygun klasöre girer (`Application/Servisler`, `Arayuzler`, `Olaylar`, `Yetki`; `Infrastructure/Veritabani`, `Mesajlasma`, `Kimlik`; `Api/Sozlesmeler`, `HataIsleyiciler`; `Worker/Isleyiciler`; testler test ettiği projenin klasörüne). Dosya başına yol yorumu (`// src/...`) yazılmaz, taşınınca eskir. Stil `.editorconfig`'de: `namespace X;`, using'ler namespace dışında ve sıralı. Web view'larının ortak using'leri `_ViewImports.cshtml`'de. Extension metot (`AktifKullaniciUzantilari`) ancak namespace'i açıksa görünür; uzantıyı genişlettiği arayüzle aynı klasörde tut.
 - **İsimler Türkçe** (alan terimleri): `Siparis`, `MusteriAdi`, `SiparisServisi`. Asenkron metotlar `...Async` ile biter ve `CancellationToken ct = default` alır.
 - **Kurallar Domain'de:** `Siparis` constructor'ı geçersiz nesneyi reddeder, durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`). Hata `DomainHatasi` fırlatır. Silme kuralı `SilinmeyiDogrula()`: ödenmiş ve iptal edilmiş sipariş silinir, `Yeni` silinmez (Web: `POST /Siparisler/Sil/{id}`, Api: `DELETE /api/siparisler/{id}`).
 - **Yeni davranış = yeni sınıf:** ödeme ve iptal servisleri `SiparisServisi`'ni değiştirmeden eklendi. Var olan sınıfı değiştirmek yerine eklemeyi tercih et.

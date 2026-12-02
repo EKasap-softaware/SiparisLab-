@@ -1,4 +1,3 @@
-// src/SiparisLab.Infrastructure/Kimlik/KimlikTohumlayici.cs
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
