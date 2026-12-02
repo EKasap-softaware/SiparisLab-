@@ -13,3 +13,4 @@ TestResults/
 
 # Gelistirme ayarlari (sifre icerebilir)
 **/appsettings.Development.json
+**/appsettings.Local.json

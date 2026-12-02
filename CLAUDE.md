@@ -47,7 +47,8 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - `.env` (Docker şifreleri), `.env.api` (Api konteyneri), `src/SiparisLab.Web/appsettings.Development.json`: **git'e girmez**. `.env.example` şablondur.
 - Api ve Worker: `dotnet user-secrets` (`ConnectionStrings:Siparis`, `RabbitMq:Sifre`). Docker/CI: `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `RabbitMq__Host` ortam değişkenleri. İmajın içinde şifre yoktur.
-- `appsettings.json` dosyalarında şifre alanları boştur; bir şifreyi oraya yazma.
+- `src/SiparisLab.Worker/appsettings.Local.json` (Worker şifresi; `Program.cs` her ortamda okur, varsa) ve Api/Web `appsettings.Development.json`: git'e ve Docker imajına girmez.
+- `appsettings.json` dosyalarında şifre alanları boştur; bir şifreyi oraya yazma. Worker'ın `appsettings.Development.json` dosyası git'te izleniyor: ona da şifre yazma.
 
 ## Kodlama kuralları
 
@@ -87,6 +88,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - Bir RabbitMQ kuyruğunun ayarını (arguments, dead-letter) değiştirirsen `PRECONDITION_FAILED` alırsın: kuyruğu panelden sil, uygulama yeniden kursun.
 - `xmin` migration'ı `AddColumn` içerir ama Npgsql sistem sütununu SQL'e yazmaz; tabloda değişiklik olmaz.
 - Docker Desktop kapalıyken `docker` komutları "cannot find the file specified" der.
+- **Claude Desktop paketli (MSIX) bir uygulamadır:** Claude'un içinden `%APPDATA%`'ya yazılanlar (ör. `dotnet user-secrets set`) Claude'a özel bir kopyaya gider, kullanıcının Visual Studio'su ve terminali görmez (belirti: boş şifre, RabbitMQ `ACCESS_REFUSED`). Bu yüzden sırlar proje klasöründeki yok sayılan dosyalarda tutulur (`appsettings.Development.json`: Api ve Web, `appsettings.Local.json`: Worker).
 
 ## Bilinen sınırlar
 

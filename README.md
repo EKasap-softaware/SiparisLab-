@@ -50,6 +50,7 @@ Gereksinimler: .NET 9 SDK ve Docker.
        "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" }
      }
      ```
+   - Worker için `user-secrets` yerine yok sayılan `src/SiparisLab.Worker/appsettings.Local.json` dosyası da kullanılabilir: `{ "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" } }`
    - Docker/CI ortamında aynı değerler `ConnectionStrings__Siparis` ve `RabbitMq__Sifre` ortam değişkenleriyle verilir.
 4. **Veritabanı tablolarını oluştur:**
    ```powershell
