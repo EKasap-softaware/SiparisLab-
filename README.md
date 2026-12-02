@@ -107,7 +107,7 @@ Tarayıcı -> Web (POST /Sohbet/Sor) -> Langflow (akış) -> LiteLLM -> Ollama (
 1. [Ollama](https://ollama.com)'yı bilgisayara kur ve modeli indir: `ollama pull qwen3-vl:4b-instruct`
 2. `.env` içine `LITELLM_MASTER_KEY` (`sk-` ile başlar), `MONGO_PASSWORD`, `LANGFLOW_PASSWORD` ve `LANGFLOW_SECRET_KEY` yaz. `LANGFLOW_SECRET_KEY` 32 baytlık url-safe base64 olmalı: `openssl rand -base64 32 | tr '+/' '-_'`
 3. `docker compose up -d` (LiteLLM, MongoDB ve Langflow da başlar; model ayarı `litellm/config.yaml`).
-4. `http://localhost:7860` adresinde (`siparislab` / `LANGFLOW_PASSWORD`) akışı kur: Chat Input -> **Mongo Hafiza Oku** -> **OpenAI** (Model Name `siparis-asistani`, API Base `http://litellm:4000/v1`, API Key `LITELLM_MASTER_KEY`) -> **Mongo Hafiza Kaydet** -> Chat Output. İki Mongo kutusu özel bileşendir; akış Langflow'un volume'unda durur, **repoda değildir**.
+4. `http://localhost:7860` adresinde (`siparislab` / `LANGFLOW_PASSWORD`) akışı kur: Chat Input -> **Mongo Hafiza Oku** -> **OpenAI** (Model Name `siparis-asistani`, API Base `http://litellm:4000/v1`, API Key `LITELLM_MASTER_KEY`) -> **Mongo Hafiza Kaydet** -> Chat Output. İki Mongo kutusu özel bileşendir. Akışı sıfırdan kurmak yerine yedeğini içe aktarabilirsin: Langflow'da *Upload / Import flow* -> `langflow/siparis-asistani.json`. Yedekte şifre yoktur; içe aktardıktan sonra OpenAI API Key (`LITELLM_MASTER_KEY`) ve iki Mongo Sifresi (`MONGO_PASSWORD`) alanlarını doldur.
 5. Langflow'da API anahtarı oluştur ve `src/SiparisLab.Web/appsettings.Development.json` içine yaz:
    ```json
    "Langflow": { "AkisId": "<AKIS_KIMLIGI>", "ApiAnahtari": "<LANGFLOW_API_ANAHTARI>" }
@@ -239,7 +239,7 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 - **Outbox deseni yok:** sipariş veritabanına yazıldıktan sonra RabbitMQ erişilemezse olay yayınlanamaz ve tutarsızlık oluşur.
 - **Idempotency yok:** mesaj en az bir kez teslim edilir (at-least-once); aynı mesaj iki kez gelirse işleyiciler iki kez çalışır.
 - Listeleme sayfalama yapmaz.
-- Sohbet asistanı siparişlere erişemez; Langflow akışı ve özel bileşenleri repoda tutulmaz; sohbet kutusu Api'de yok.
+- Sohbet asistanı siparişlere erişemez; Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
 - Web controller'ı için birim testi yok; Web için `Dockerfile` ve imaj iş akışı yok.
 - RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.
 - Gerçek bir sunucuya otomatik dağıtım yok (imajlar yalnızca registry'ye yayınlanır).
