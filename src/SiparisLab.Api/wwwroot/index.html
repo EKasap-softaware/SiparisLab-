@@ -177,6 +177,9 @@
             dugme("Öde", () => siparisIslem(s.id, "ode")),
             dugme("İptal", () => siparisIslem(s.id, "iptal"))
           );
+        } else {
+          // Ödenmiş ve iptal edilmiş sipariş silinebilir (kural Domain'de: SilinmeyiDogrula)
+          islem.append(dugme("Sil", () => siparisSil(s.id)));
         }
         tr.append(islem);
         tbody.appendChild(tr);
@@ -187,6 +190,14 @@
       const res = await istekYap(`${baseUrl}/${id}/${islem}`, { method: "POST" });
       if (!res) return;
       logYaz(`POST /api/siparisler/${id}/${islem} -> HTTP ${res.status}`, await govdeOku(res));
+      await siparisleriGetir();
+    }
+
+    async function siparisSil(id) {
+      if (!confirm("Sipariş kalıcı olarak silinsin mi?")) return;
+      const res = await istekYap(`${baseUrl}/${id}`, { method: "DELETE" });
+      if (!res) return;
+      logYaz(`DELETE /api/siparisler/${id} -> HTTP ${res.status}`, await govdeOku(res));
       await siparisleriGetir();
     }
 

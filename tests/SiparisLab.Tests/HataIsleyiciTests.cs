@@ -1,6 +1,7 @@
 // tests/SiparisLab.Tests/HataIsleyiciTests.cs
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SiparisLab.Api;
 using SiparisLab.Domain;
 
@@ -15,6 +16,12 @@ public class HataIsleyiciTests
         return baglam;
     }
 
+    // Program.cs'teki AddProblemDetails() ile aynı gerçek servis: işleyiciler gövdeyi bununla yazar.
+    // AddOptions: gerçek uygulamada host ekler; boş ServiceCollection'da elle eklemek gerekir.
+    private static IProblemDetailsService ProblemDetails()
+        => new ServiceCollection().AddOptions().AddProblemDetails().BuildServiceProvider()
+            .GetRequiredService<IProblemDetailsService>();
+
     private static string GovdeOku(DefaultHttpContext baglam)
     {
         baglam.Response.Body.Position = 0;
@@ -26,12 +33,13 @@ public class HataIsleyiciTests
     {
         var baglam = YeniBaglam();
 
-        var islendi = await new DomainHatasiIsleyici()
+        var islendi = await new DomainHatasiIsleyici(ProblemDetails())
             .TryHandleAsync(baglam, new DomainHatasi("Tutar sıfırdan büyük olmalı."), CancellationToken.None);
 
         Assert.True(islendi);
         Assert.Equal(StatusCodes.Status400BadRequest, baglam.Response.StatusCode);
         Assert.Contains("Tutar sıfırdan büyük olmalı.", GovdeOku(baglam));
+        Assert.Equal("application/problem+json", baglam.Response.ContentType);
     }
 
     [Fact]
@@ -39,7 +47,7 @@ public class HataIsleyiciTests
     {
         var baglam = YeniBaglam();
 
-        var islendi = await new DomainHatasiIsleyici()
+        var islendi = await new DomainHatasiIsleyici(ProblemDetails())
             .TryHandleAsync(baglam, new InvalidOperationException("başka hata"), CancellationToken.None);
 
         Assert.False(islendi);
@@ -50,7 +58,7 @@ public class HataIsleyiciTests
     {
         var baglam = YeniBaglam();
 
-        var islendi = await new EszamanlilikHatasiIsleyici()
+        var islendi = await new EszamanlilikHatasiIsleyici(ProblemDetails())
             .TryHandleAsync(baglam, new DbUpdateConcurrencyException("çakışma"), CancellationToken.None);
 
         Assert.True(islendi);
@@ -62,7 +70,7 @@ public class HataIsleyiciTests
     {
         var baglam = YeniBaglam();
 
-        var islendi = await new EszamanlilikHatasiIsleyici()
+        var islendi = await new EszamanlilikHatasiIsleyici(ProblemDetails())
             .TryHandleAsync(baglam, new DomainHatasi("x"), CancellationToken.None);
 
         Assert.False(islendi);
