@@ -70,7 +70,8 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - Zincir: Web `SohbetController` -> `ISohbetAsistani` -> `LangflowSohbetAsistani` -> Langflow -> LiteLLM -> Ollama (bilgisayarda, Docker dışında). Hafıza MongoDB'de.
 - `session_id` sunucuda `IAktifKullanici.Id`'den verilir; tarayıcıdan **alınmaz** (başkasının geçmişi okunmasın). Botun cevabı ekrana `textContent` ile yazılır.
 - Web sırları: `Langflow:AkisId`, `Langflow:ApiAnahtari` (`appsettings.Development.json`).
-- Tuzaklar: `LANGFLOW_SECRET_KEY` hex değil url-safe base64 (44 karakter) olmalı; Langflow'un `litellm`'e istek atabilmesi için `LANGFLOW_SSRF_ALLOWED_HOSTS` gerekir; bu imajda hazır MongoDB hafıza bileşeni yoktur (iki özel bileşen kullanılır, akış volume'da, git'te değil).
+- Tuzaklar: `LANGFLOW_SECRET_KEY` hex değil url-safe base64 (44 karakter) olmalı; Langflow'un `litellm`'e istek atabilmesi için `LANGFLOW_SSRF_ALLOWED_HOSTS` gerekir; bu imajda hazır MongoDB hafıza bileşeni yoktur (iki özel bileşen kullanılır).
+- Akış Langflow volume'unda yaşar; `langflow/siparis-asistani.json` yedeğidir. Akış değişince yedeği yenile ve commit'ten önce gizli alanların (OpenAI `api_key`, Mongo `sifre`) boş olduğunu doğrula: Langflow dışa aktarımı bunları dosyaya yazabilir.
 
 ## Testler
 
