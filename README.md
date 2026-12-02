@@ -119,7 +119,9 @@ Tarayıcı -> Web (POST /Sohbet/Sor) -> Langflow (akış) -> LiteLLM -> Ollama (
 | LiteLLM | `http://localhost:4000` (ağa açık, anahtar ister) |
 | MongoDB | `localhost:27017` (veritabanı `siparislab_chat`, koleksiyon `mesajlar`) |
 
-Her kullanıcının sohbet geçmişi kendi kullanıcı kimliğiyle ayrılır. Asistan henüz siparişleri göremez.
+Her kullanıcının sohbet geçmişi kendi kullanıcı kimliğiyle ayrılır.
+
+**Sipariş bilgisi:** her soruda `SiparisliSohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
 
 ## Giriş ve yetki
 
@@ -239,7 +241,7 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 - **Outbox deseni yok:** sipariş veritabanına yazıldıktan sonra RabbitMQ erişilemezse olay yayınlanamaz ve tutarsızlık oluşur.
 - **Idempotency yok:** mesaj en az bir kez teslim edilir (at-least-once); aynı mesaj iki kez gelirse işleyiciler iki kez çalışır.
 - Listeleme sayfalama yapmaz.
-- Sohbet asistanı siparişlere erişemez; Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
+- Sohbet asistanı siparişleri yalnızca okur (en yeni 20'si ayrıntılı); Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
 - Web controller'ı için birim testi yok; Web için `Dockerfile` ve imaj iş akışı yok.
 - RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.
 - Gerçek bir sunucuya otomatik dağıtım yok (imajlar yalnızca registry'ye yayınlanır).

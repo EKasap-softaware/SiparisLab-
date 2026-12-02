@@ -16,6 +16,7 @@ Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası 
 
 ### Eklendi
 - Sohbet asistanı: Web'de giriş yapan kullanıcıya sağ altta sohbet kutusu (`POST /Sohbet/Sor`, anti-forgery korumalı, mesaj en fazla 500 karakter). `ISohbetAsistani` arayüzü Application'da, Langflow istemcisi `Infrastructure/Sohbet`'te. Sohbet geçmişi kullanıcıya göre ayrılır.
+- Sohbet asistanı siparişleri biliyor: soran kişinin siparişlerinden adet/toplam özeti ve en yeni 20 sipariş her soruyla akışa gönderilir (müşteri yalnızca kendininkini, yönetici hepsini). Özet sohbet geçmişine yazılmaz. Akıştaki "Mongo Hafiza Oku" bileşenine "Ek Bilgi" alanı eklendi; eski akış yedekten yeniden içe aktarılmalı.
 - Langflow akışının şifresiz yedeği: `langflow/siparis-asistani.json` (özel Mongo hafıza bileşenlerinin kodu dahil).
 - `docker-compose.yml`: LiteLLM (`litellm/config.yaml`, Ollama `qwen3-vl:4b-instruct`), MongoDB ve Langflow 1.13.5 servisleri.
 - Giriş/çıkış: ASP.NET Core Identity ile kullanıcı ve rol tabloları (`AspNetUsers`, `AspNetRoles`...) aynı PostgreSQL veritabanında. Roller `Admin` ve `Musteri`.

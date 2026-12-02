@@ -1,8 +1,7 @@
 ﻿using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application.Arayuzler;
-using SiparisLab.Application.Yetki;
+using SiparisLab.Application.Servisler;
 using SiparisLab.Web.Models;
 
 namespace SiparisLab.Web.Controllers;
@@ -10,14 +9,12 @@ namespace SiparisLab.Web.Controllers;
 [Authorize]
 public class SohbetController : Controller
 {
-    private readonly ISohbetAsistani _asistan;
-    private readonly IAktifKullanici _kullanici;
+    private readonly SiparisliSohbetServisi _sohbet;
     private readonly ILogger<SohbetController> _log;
 
-    public SohbetController(ISohbetAsistani asistan, IAktifKullanici kullanici, ILogger<SohbetController> log)
+    public SohbetController(SiparisliSohbetServisi sohbet, ILogger<SohbetController> log)
     {
-        _asistan = asistan;
-        _kullanici = kullanici;
+        _sohbet = sohbet;
         _log = log;
     }
 
@@ -30,8 +27,7 @@ public class SohbetController : Controller
 
         try
         {
-            // Oturum kimliği tarayıcıdan alınmaz: herkes yalnızca kendi sohbet geçmişini görür.
-            var cevap = await _asistan.SorAsync(istek.Mesaj, _kullanici.Id!, ct);
+            var cevap = await _sohbet.SorAsync(istek.Mesaj, ct);
             return Json(new { cevap });
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
