@@ -15,6 +15,8 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
+- Sohbet asistanı: Web'de giriş yapan kullanıcıya sağ altta sohbet kutusu (`POST /Sohbet/Sor`, anti-forgery korumalı, mesaj en fazla 500 karakter). `ISohbetAsistani` arayüzü Application'da, Langflow istemcisi `Infrastructure/Sohbet`'te. Sohbet geçmişi kullanıcıya göre ayrılır.
+- `docker-compose.yml`: LiteLLM (`litellm/config.yaml`, Ollama `qwen3-vl:4b-instruct`), MongoDB ve Langflow 1.13.5 servisleri.
 - Giriş/çıkış: ASP.NET Core Identity ile kullanıcı ve rol tabloları (`AspNetUsers`, `AspNetRoles`...) aynı PostgreSQL veritabanında. Roller `Admin` ve `Musteri`.
 - Web: `/Hesap/Kayit`, `/Hesap/Giris`, `/Hesap/Cikis` (POST), `/Hesap/ErisimYok`. Oturum `SiparisLab.Oturum` cookie'sinde. Menüde giriş yapan kişinin adı, yöneticiyse "Yönetici" rozeti. Kayıt olan herkes `Musteri` olur.
 - Api: `POST /api/hesap/giris` JWT döndürür, `GET /api/hesap/ben` token'ın sahibini döndürür. Scalar'da token yapıştırma alanı. Api test ekranına giriş kutusu.

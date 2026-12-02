@@ -1,0 +1,13 @@
+﻿<div id="sohbet">
+    <div id="sohbet-pencere" class="card shadow" hidden>
+        <div class="card-header">SiparisLab Asistanı</div>
+        <div id="sohbet-mesajlar" class="card-body" aria-live="polite"></div>
+        <form id="sohbet-form" class="card-footer d-flex gap-2">
+            @Html.AntiForgeryToken()
+            <input id="sohbet-girdi" class="form-control" maxlength="500" placeholder="Mesajını yaz..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Gönder</button>
+        </form>
+    </div>
+    <button id="sohbet-dugme" type="button" class="btn btn-primary shadow">Sohbet</button>
+</div>
+<script src="~/js/sohbet.js" asp-append-version="true"></script>
