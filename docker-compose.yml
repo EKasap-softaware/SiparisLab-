@@ -33,6 +33,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
   litellm:
     image: ghcr.io/berriai/litellm:main-stable
     container_name: siparislab-litellm
@@ -45,6 +46,7 @@ services:
       - "4000:4000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
   mongo:
     image: mongo:7
     container_name: siparislab-mongo
@@ -62,7 +64,28 @@ services:
       timeout: 5s
       retries: 5
 
+  langflow:
+    image: langflowai/langflow:1.13.5
+    container_name: siparislab-langflow
+    restart: unless-stopped
+    environment:
+      LANGFLOW_AUTO_LOGIN: "false"
+      LANGFLOW_SUPERUSER: siparislab
+      LANGFLOW_SUPERUSER_PASSWORD: ${LANGFLOW_PASSWORD:?.env dosyasinda LANGFLOW_PASSWORD tanimla}
+      LANGFLOW_SECRET_KEY: ${LANGFLOW_SECRET_KEY:?.env dosyasinda LANGFLOW_SECRET_KEY tanimla}
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_SAVE_DB_IN_CONFIG_DIR: "true"
+      LANGFLOW_SSRF_ALLOWED_HOSTS: litellm
+    ports:
+      - "127.0.0.1:7860:7860"
+    volumes:
+      - langflow_data:/app/langflow
+    depends_on:
+      - litellm
+      - mongo
+
 volumes:
   postgres_data:
   rabbitmq_data:
   mongo_data:
+  langflow_data:
