@@ -63,6 +63,15 @@ else
                                 <button type="submit" class="btn btn-sm btn-outline-danger">İptal</button>
                             </form>
                         }
+                        else
+                        {
+                            @* Ödenmiş ve iptal edilmiş sipariş silinebilir (kural Domain'de: SilinmeyiDogrula). Silme geri alınamaz, o yüzden onay. *@
+                            <form asp-action="Sil" asp-route-id="@s.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Sipariş kalıcı olarak silinsin mi?');">
+                                <input type="hidden" name="durum" value="@secili" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

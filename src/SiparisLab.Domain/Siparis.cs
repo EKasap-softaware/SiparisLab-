@@ -36,5 +36,12 @@ public class Siparis
             throw new DomainHatasi("Sadece yeni siparişler iptal edilebilir.");
         Durum = SiparisDurumu.Iptal;
     }
+    // Silmenin kendisi altyapının işi; Domain yalnızca "silinebilir mi?" sorusunu yanıtlar.
+    public void SilinmeyiDogrula()
+    {
+        // Sonuçlanmış (ödenmiş ya da iptal edilmiş) sipariş silinebilir; Yeni sipariş önce ödenmeli ya da iptal edilmeli.
+        if (Durum == SiparisDurumu.Yeni)
+            throw new DomainHatasi("Yeni siparişler silinemez. Önce ödeyin ya da iptal edin.");
+    }
 
 }
