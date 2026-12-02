@@ -1270,7 +1270,8 @@
             "edited": true,
             "field_order": [
               "soru",
-              "sifre"
+              "sifre",
+              "bilgi"
             ],
             "frozen": false,
             "icon": "database",
@@ -1319,6 +1320,32 @@
             "pinned": false,
             "template": {
               "_type": "Component",
+              "bilgi": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Ek Bilgi",
+                "dynamic": false,
+                "info": "",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "bilgi",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": ""
+              },
               "code": {
                 "advanced": true,
                 "api_editable": false,
@@ -1336,7 +1363,7 @@
                 "show": true,
                 "title_case": false,
                 "type": "code",
-                "value": "from lfx.custom import Component\r\nfrom lfx.io import MessageInput, Output, SecretStrInput\r\nfrom lfx.schema.message import Message\r\nfrom pymongo import MongoClient\r\n\r\n\r\nclass MongoHafizaOku(Component):\r\n    display_name = \"Mongo Hafiza Oku\"\r\n    name = \"MongoHafizaOku\"\r\n    icon = \"database\"\r\n\r\n    inputs = [\r\n        MessageInput(name=\"soru\", display_name=\"Soru\"),\r\n        SecretStrInput(name=\"sifre\", display_name=\"Mongo Sifresi\", load_from_db=False),\r\n    ]\r\n    outputs = [Output(name=\"girdi\", display_name=\"Gecmisli Soru\", method=\"oku\")]\r\n\r\n    def oku(self) -> Message:\r\n        sifre = getattr(self.sifre, \"get_secret_value\", lambda: self.sifre)()\r\n        with MongoClient(\"mongo\", 27017, username=\"siparislab\", password=sifre) as istemci:\r\n            mesajlar = istemci.siparislab_chat.mesajlar\r\n            son = list(mesajlar.find({\"session_id\": self.soru.session_id}).sort(\"_id\", -1).limit(10))\r\n\r\n        gecmis = \"\\n\".join(f\"{m['rol']}: {m['metin']}\" for m in reversed(son))\r\n        metin = f\"Onceki konusma:\\n{gecmis or '(yok)'}\\n\\nKullanicinin yeni mesaji: {self.soru.text}\"\r\n        return Message(text=metin)"
+                "value": "from lfx.custom import Component\nfrom lfx.io import MessageInput, MessageTextInput, Output, SecretStrInput\nfrom lfx.schema.message import Message\nfrom pymongo import MongoClient\n\n\nclass MongoHafizaOku(Component):\n    display_name = \"Mongo Hafiza Oku\"\n    name = \"MongoHafizaOku\"\n    icon = \"database\"\n\n    inputs = [\n        MessageInput(name=\"soru\", display_name=\"Soru\"),\n        SecretStrInput(name=\"sifre\", display_name=\"Mongo Sifresi\", load_from_db=False),\n        MessageTextInput(name=\"bilgi\", display_name=\"Ek Bilgi\"),\n    ]\n    outputs = [Output(name=\"girdi\", display_name=\"Gecmisli Soru\", method=\"oku\")]\n\n    def oku(self) -> Message:\n        sifre = getattr(self.sifre, \"get_secret_value\", lambda: self.sifre)()\n        with MongoClient(\"mongo\", 27017, username=\"siparislab\", password=sifre) as istemci:\n            mesajlar = istemci.siparislab_chat.mesajlar\n            son = list(mesajlar.find({\"session_id\": self.soru.session_id}).sort(\"_id\", -1).limit(10))\n\n        gecmis = \"\\n\".join(f\"{m['rol']}: {m['metin']}\" for m in reversed(son))\n        ek = f\"Guncel bilgi:\\n{self.bilgi}\\n\\n\" if self.bilgi else \"\"\n        metin = f\"{ek}Onceki konusma:\\n{gecmis or '(yok)'}\\n\\nKullanicinin yeni mesaji: {self.soru.text}\"\n        return Message(text=metin)"
               },
               "sifre": {
                 "_input_type": "SecretStrInput",
@@ -1598,7 +1625,7 @@
   "name": "Siparis-asistani",
   "name_key": null,
   "tags": [],
-  "updated_at": "2026-12-02T18:25:38+00:00",
-  "version_token": "87ae8338-a3c2-4c15-85a2-716f35b79578",
+  "updated_at": "2026-12-02T19:40:39+00:00",
+  "version_token": "f7b576f8-08c6-43ce-94d8-58200f68f51b",
   "webhook": false
 }

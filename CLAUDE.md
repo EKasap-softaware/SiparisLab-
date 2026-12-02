@@ -67,8 +67,9 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 ## Sohbet asistanı
 
-- Zincir: Web `SohbetController` -> `ISohbetAsistani` -> `LangflowSohbetAsistani` -> Langflow -> LiteLLM -> Ollama (bilgisayarda, Docker dışında). Hafıza MongoDB'de.
+- Zincir: Web `SohbetController` -> `SiparisliSohbetServisi` -> `ISohbetAsistani` -> `LangflowSohbetAsistani` -> Langflow -> LiteLLM -> Ollama (bilgisayarda, Docker dışında). Hafıza MongoDB'de.
 - `session_id` sunucuda `IAktifKullanici.Id`'den verilir; tarayıcıdan **alınmaz** (başkasının geçmişi okunmasın). Botun cevabı ekrana `textContent` ile yazılır.
+- Sipariş bilgisi bota yalnızca `SiparisSorguServisi` üzerinden gider (yetki kuralı tek yerde). Sayma ve toplama .NET'te yapılır. Bilgi `tweaks` ile "Mongo Hafiza Oku" bileşeninin `bilgi` alanına yazılır: bileşenin adı ya da alanı değişirse `LangflowSohbetAsistani` de değişmeli. `SiparisliSohbetServisi` `SohbetEkle()`'de kayıtlıdır (`UygulamaEkle()` değil; Api'de asistan yok).
 - Web sırları: `Langflow:AkisId`, `Langflow:ApiAnahtari` (`appsettings.Development.json`).
 - Tuzaklar: `LANGFLOW_SECRET_KEY` hex değil url-safe base64 (44 karakter) olmalı; Langflow'un `litellm`'e istek atabilmesi için `LANGFLOW_SSRF_ALLOWED_HOSTS` gerekir; bu imajda hazır MongoDB hafıza bileşeni yoktur (iki özel bileşen kullanılır).
 - Akış Langflow volume'unda yaşar; `langflow/siparis-asistani.json` yedeğidir. Akış değişince yedeği yenile ve commit'ten önce gizli alanların (OpenAI `api_key`, Mongo `sifre`) boş olduğunu doğrula: Langflow dışa aktarımı bunları dosyaya yazabilir.
@@ -77,7 +78,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (55 test).
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (63 test).
 - Web controller'ı için test henüz yok.
 
 ## Git ve GitHub
