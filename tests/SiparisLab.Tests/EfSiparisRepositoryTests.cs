@@ -65,6 +65,27 @@ public class EfSiparisRepositoryTests
     }
 
     [Fact]
+    public async Task SilAsync_siparisi_veritabanindan_siler()
+    {
+        var ad = Guid.NewGuid().ToString();
+        var siparis = new Siparis("Ali", 150m);
+        siparis.IptalEt();
+        await using (var b1 = YeniBaglam(ad))
+            await new EfSiparisRepository(b1).EkleAsync(siparis);
+
+        await using (var b2 = YeniBaglam(ad))
+        {
+            var repo = new EfSiparisRepository(b2);
+            var okunan = await repo.IdIleGetirAsync(siparis.Id);   // izlenen nesne
+            await repo.SilAsync(okunan!);                          // DELETE
+        }
+
+        await using var b3 = YeniBaglam(ad);
+        var son = await new EfSiparisRepository(b3).IdIleGetirAsync(siparis.Id);
+        Assert.Null(son);
+    }
+
+    [Fact]
     public async Task ListeleAsync_duruma_gore_filtreler()
     {
         var ad = Guid.NewGuid().ToString();

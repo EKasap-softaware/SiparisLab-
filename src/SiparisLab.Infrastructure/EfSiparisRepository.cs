@@ -23,6 +23,13 @@ public class EfSiparisRepository : ISiparisYazici, ISiparisOkuyucu
     public Task KaydetAsync(CancellationToken ct = default)
         => _db.SaveChangesAsync(ct);
 
+    // Sipariş IdIleGetirAsync ile okunmuş (izlenen) olmalı; xmin bu yüzden DELETE'te de kontrol edilir.
+    public async Task SilAsync(Siparis siparis, CancellationToken ct = default)
+    {
+        _db.Siparisler.Remove(siparis);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public Task<Siparis?> IdIleGetirAsync(Guid id, CancellationToken ct = default)
         => _db.Siparisler.FirstOrDefaultAsync(s => s.Id == id, ct);
 

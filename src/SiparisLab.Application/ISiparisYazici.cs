@@ -11,5 +11,6 @@ namespace SiparisLab.Application
     public interface ISiparisYazici
     {Task EkleAsync(Siparis siparis, CancellationToken cancellationToken);
         Task KaydetAsync(CancellationToken ct = default);
+        Task SilAsync(Siparis siparis, CancellationToken ct = default);
     }
 }

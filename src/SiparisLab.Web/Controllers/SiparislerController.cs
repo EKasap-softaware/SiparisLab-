@@ -13,17 +13,20 @@ public class SiparislerController : Controller
     private readonly SiparisServisi _olusturma;
     private readonly SiparisOdemeServisi _odeme;
     private readonly SiparisIptalServisi _iptal;
+    private readonly SiparisSilmeServisi _silme;
 
     public SiparislerController(
         SiparisSorguServisi sorgu,
         SiparisServisi olusturma,
         SiparisOdemeServisi odeme,
-        SiparisIptalServisi iptal)
+        SiparisIptalServisi iptal,
+        SiparisSilmeServisi silme)
     {
         _sorgu = sorgu;
         _olusturma = olusturma;
         _odeme = odeme;
         _iptal = iptal;
+        _silme = silme;
     }
 
     // GET /Siparisler  veya  /Siparisler?durum=Odendi
@@ -83,6 +86,12 @@ public class SiparislerController : Controller
     [ValidateAntiForgeryToken]
     public Task<IActionResult> IptalEt(Guid id, SiparisDurumu? durum, CancellationToken ct)
         => DurumDegistirAsync(() => _iptal.IptalEtAsync(id, ct), "Sipariş iptal edildi.", durum);
+
+    // POST /Siparisler/Sil/{id}
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Sil(Guid id, SiparisDurumu? durum, CancellationToken ct)
+        => DurumDegistirAsync(() => _silme.SilAsync(id, ct), "Sipariş silindi.", durum);
 
     // Öde ve İptal'in ortak kısmı: işlemi çalıştır, sonucu TempData'ya yaz, listeye geri dön.
     // Api'de bu işi DomainHatasiIsleyici (400) ve EszamanlilikHatasiIsleyici (409) yapıyordu.

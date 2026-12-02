@@ -10,6 +10,7 @@ public static class UygulamaServisleri
         servisler.AddScoped<SiparisServisi>();
         servisler.AddScoped<SiparisOdemeServisi>();
         servisler.AddScoped<SiparisIptalServisi>();
+        servisler.AddScoped<SiparisSilmeServisi>();
         servisler.AddScoped<SiparisSorguServisi>();
         return servisler;
     }

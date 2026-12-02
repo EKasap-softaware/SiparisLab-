@@ -52,4 +52,31 @@ public class SiparisTests
 
         Assert.Throws<DomainHatasi>(() => siparis.IptalEt());
     }
+    [Fact]
+    public void Yeni_siparis_silinemez()
+    {
+        var siparis = new Siparis("Ali", 50m);
+
+        Assert.Throws<DomainHatasi>(() => siparis.SilinmeyiDogrula());
+    }
+    [Fact]
+    public void Odenmis_siparis_silinebilir()
+    {
+        var siparis = new Siparis("Ali", 50m);
+        siparis.Ode();
+
+        var hata = Record.Exception(() => siparis.SilinmeyiDogrula());
+
+        Assert.Null(hata);
+    }
+    [Fact]
+    public void Iptal_edilmis_siparis_silinebilir()
+    {
+        var siparis = new Siparis("Ali", 50m);
+        siparis.IptalEt();
+
+        var hata = Record.Exception(() => siparis.SilinmeyiDogrula());
+
+        Assert.Null(hata);
+    }
 }
