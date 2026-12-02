@@ -17,7 +17,7 @@ Sipariş oluşturan, ödeyen ve iptal eden .NET 9 sistemi: PostgreSQL (EF Core),
 | Proje | Rol |
 | --- | --- |
 | `src/SiparisLab.Domain` | `Siparis` ve iş kuralları. Hiçbir şeye bağımlı değil |
-| `src/SiparisLab.Application` | Servisler (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSorguServisi`) ve arayüzler. `UygulamaEkle()` kayıtları |
+| `src/SiparisLab.Application` | Servisler (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`) ve arayüzler. `UygulamaEkle()` kayıtları |
 | `src/SiparisLab.Infrastructure` | EF Core (`SiparisDbContext`, `EfSiparisRepository`), RabbitMQ gerçek kodu, migration'lar. `AltyapiEkle()` kayıtları |
 | `src/SiparisLab.Api` | REST API (JSON), hata işleyiciler, `wwwroot/index.html` |
 | `src/SiparisLab.Web` | MVC arayüz (HTML), aynı Application servislerini kullanır |
@@ -53,9 +53,11 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 ## Kodlama kuralları
 
 - **İsimler Türkçe** (alan terimleri): `Siparis`, `MusteriAdi`, `SiparisServisi`. Asenkron metotlar `...Async` ile biter ve `CancellationToken ct = default` alır.
-- **Kurallar Domain'de:** `Siparis` constructor'ı geçersiz nesneyi reddeder, durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`). Hata `DomainHatasi` fırlatır.
+- **Kurallar Domain'de:** `Siparis` constructor'ı geçersiz nesneyi reddeder, durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`). Hata `DomainHatasi` fırlatır. Silme kuralı `SilinmeyiDogrula()`: ödenmiş ve iptal edilmiş sipariş silinir, `Yeni` silinmez (Web: `POST /Siparisler/Sil/{id}`, Api: `DELETE /api/siparisler/{id}`).
 - **Yeni davranış = yeni sınıf:** ödeme ve iptal servisleri `SiparisServisi`'ni değiştirmeden eklendi. Var olan sınıfı değiştirmek yerine eklemeyi tercih et.
-- **Hata eşlemesi:** `DomainHatasi` -> Api'de 400, Web'de formun üstünde mesaj. `DbUpdateConcurrencyException` (xmin) -> Api'de 409, Web'de uyarı.
+- **Hata eşlemesi:** `DomainHatasi` -> Api'de 400, Web'de formun üstünde mesaj. `DbUpdateConcurrencyException` (xmin) -> Api'de 409, Web'de uyarı. Api'deki tüm hatalar (doğrulama, 404, 500 dahil) `ProblemDetails` (`application/problem+json`) biçiminde döner; işleyiciler `IProblemDetailsService` kullanır.
+- **Api sözleşmesi:** controller'lar `Siparis` döndürmez, `SiparisYaniti` (DTO) döndürür. İstek doğrulaması `SiparisOlusturIstegi` üzerinde data annotation ile; iş kuralları Domain'de. Her action `ProducesResponseType` ile olası kodlarını bildirir.
+- **Api adresleri (Development):** `/scalar` (test arayüzü), `/openapi/v1.json`, `/health`. Üretimde OpenAPI/Scalar kapalı. Örnek istekler `SiparisLab.Api.http` dosyasında.
 - **Okuma ve yazma ayrı:** `ISiparisOkuyucu` (izlenen nesne döner, değişiklik için) ve `ISiparisYazici`. `ListeleAsync` `AsNoTracking` kullanır; değiştireceğin nesneyi `IdIleGetirAsync` ile oku.
 - Web: durum değiştiren işlemler `POST` + anti-forgery, sonra yönlendirme (PRG). Kültür `tr-TR`.
 
@@ -63,7 +65,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Testler Docker gerektirmez (29 test).
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Testler Docker gerektirmez (37 test).
 - Web controller'ı için test henüz yok.
 
 ## Git ve GitHub

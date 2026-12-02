@@ -1,6 +1,41 @@
-@SiparisLab.Api_HostAddress = http://localhost:5213
+# Visual Studio / VS Code (REST Client) ile istekleri tek tıkla göndermek için.
+# Değişken: {{siparisId}} yerine listeden bir Id yapıştır.
+@host = http://localhost:5213
+@siparisId = 00000000-0000-0000-0000-000000000000
 
-GET {{SiparisLab.Api_HostAddress}}/weatherforecast/
+### Sağlık kontrolü
+GET {{host}}/health
+
+### Listele (filtre: Yeni, Odendi, Iptal)
+GET {{host}}/api/siparisler?durum=Yeni
 Accept: application/json
 
-###
+### Oluştur -> 201 + Location
+POST {{host}}/api/siparisler
+Content-Type: application/json
+
+{
+  "musteriAdi": "Ali",
+  "tutar": 150
+}
+
+### Doğrulama hatası -> 400 ValidationProblemDetails
+POST {{host}}/api/siparisler
+Content-Type: application/json
+
+{
+  "musteriAdi": "",
+  "tutar": 150
+}
+
+### Getir
+GET {{host}}/api/siparisler/{{siparisId}}
+
+### Öde -> 204 (Yeni değilse 400)
+POST {{host}}/api/siparisler/{{siparisId}}/ode
+
+### İptal -> 204 (Yeni değilse 400)
+POST {{host}}/api/siparisler/{{siparisId}}/iptal
+
+### Sil -> 204 (Yeni ise 400)
+DELETE {{host}}/api/siparisler/{{siparisId}}

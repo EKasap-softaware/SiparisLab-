@@ -1,0 +1,83 @@
+{
+  // Tek başına çalıştırma: Web / Api / Worker (her biri önce derler).
+  // Hepsi birlikte: "Api + Web + Worker" (bir kez derler, sonra üçünü derlemeden başlatır).
+  // Neden ayrı gizli kopyalar: üçü de kendi preLaunchTask'ını çalıştırsaydı aynı çözüm aynı anda
+  // üç kez derlenir, obj/bin dosyalarında kilit hatası (MSB3021/MSB3027) çıkardı.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/SiparisLab.Web/bin/Debug/net9.0/SiparisLab.Web.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Web",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5270" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on:\\s+(https?://\\S+)", "uriFormat": "%s/Siparisler" }
+    },
+    {
+      "name": "Api",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/SiparisLab.Api/bin/Debug/net9.0/SiparisLab.Api.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Api",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5213" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on:\\s+(https?://\\S+)", "uriFormat": "%s/scalar" }
+    },
+    {
+      "name": "Worker",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/SiparisLab.Worker/bin/Debug/net9.0/SiparisLab.Worker.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Worker",
+      "env": { "DOTNET_ENVIRONMENT": "Development" }
+    },
+
+    // --- Compound'lar için: derleme yapmayan kopyalar (listede gizli) ---
+    {
+      "name": "Web (birlikte)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/SiparisLab.Web/bin/Debug/net9.0/SiparisLab.Web.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Web",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5270" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on:\\s+(https?://\\S+)", "uriFormat": "%s/Siparisler" },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "Api (birlikte)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/SiparisLab.Api/bin/Debug/net9.0/SiparisLab.Api.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Api",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5213" },
+      "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on:\\s+(https?://\\S+)", "uriFormat": "%s/scalar" },
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "Worker (birlikte)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/SiparisLab.Worker/bin/Debug/net9.0/SiparisLab.Worker.dll",
+      "cwd": "${workspaceFolder}/src/SiparisLab.Worker",
+      "env": { "DOTNET_ENVIRONMENT": "Development" },
+      "presentation": { "hidden": true }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Api + Web + Worker",
+      "preLaunchTask": "build",
+      "configurations": ["Api (birlikte)", "Web (birlikte)", "Worker (birlikte)"],
+      "stopAll": true
+    },
+    {
+      "name": "Web + Worker",
+      "preLaunchTask": "build",
+      "configurations": ["Web (birlikte)", "Worker (birlikte)"],
+      "stopAll": true
+    }
+  ]
+}

@@ -1,20 +1,27 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿// src/SiparisLab.Api/Controllers/SiparisOdemeController.cs
+using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Application;
 
-namespace SiparisLab.Api.Controllers
-{
-    [ApiController]
-    [Route("api/siparisler")]
-    public class SiparisOdemeController : ControllerBase
-    {
-        private readonly SiparisOdemeServisi _servis;
-        public SiparisOdemeController(SiparisOdemeServisi servis)
-        {
-            _servis = servis;
-        }
-        [HttpPost("{id:guid}/ode")]
+namespace SiparisLab.Api.Controllers;
 
-        public async Task<IActionResult> Ode(Guid id, CancellationToken ct)
-        => await _servis.OdeAsync(id, ct) ? NoContent() : NotFound();
+[ApiController]
+[Route("api/siparisler")]
+[Produces("application/json")]
+public class SiparisOdemeController : ControllerBase
+{
+    private readonly SiparisOdemeServisi _servis;
+
+    public SiparisOdemeController(SiparisOdemeServisi servis)
+    {
+        _servis = servis;
     }
+
+    // POST /api/siparisler/{id}/ode : durum değiştiren bir eylem, o yüzden PUT/PATCH değil POST
+    [HttpPost("{id:guid}/ode")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Ode(Guid id, CancellationToken ct)
+        => await _servis.OdeAsync(id, ct) ? NoContent() : NotFound();
 }
