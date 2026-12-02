@@ -63,11 +63,14 @@ Gereksinimler: .NET 9 SDK ve Docker.
    dotnet run --project src/SiparisLab.Web --launch-profile http
    dotnet run --project src/SiparisLab.Worker
    ```
+   Üçünü birlikte başlatmak için: VS Code'da Run and Debug'dan **"Api + Web + Worker"**, Visual Studio'da çoklu başlangıç profili.
 
 | Uygulama | Adres |
 | --- | --- |
 | Web arayüzü | `http://localhost:5270/` |
 | Api test ekranı | `http://localhost:5213/` |
+| Api belgesi ve deneme arayüzü (Scalar) | `http://localhost:5213/scalar` |
+| Api sağlık kontrolü | `http://localhost:5213/health` |
 | RabbitMQ yönetim paneli | `http://localhost:15672` |
 
 ## API
@@ -79,14 +82,31 @@ Gereksinimler: .NET 9 SDK ve Docker.
 | GET | `/api/siparisler/{id}` | Tek sipariş | 200 / 404 |
 | POST | `/api/siparisler/{id}/ode` | Siparişi öde | 204 / 404 / 400 (zaten ödendi ya da iptal) |
 | POST | `/api/siparisler/{id}/iptal` | Siparişi iptal et | 204 / 404 / 400 (ödenmiş sipariş iptal edilemez) |
+| DELETE | `/api/siparisler/{id}` | Siparişi sil (yalnızca ödenmiş ya da iptal edilmiş) | 204 / 404 / 400 (`Yeni` sipariş silinemez) |
+| GET | `/health` | Uygulama ayakta mı | 200 `Healthy` |
 
-İş kuralı ihlalleri `400` ve `{ "hata": "..." }` döner; aynı siparişi eşzamanlı değiştirme çakışması `409` döner.
+Yanıtlar `SiparisYaniti` DTO'sudur (`id`, `musteriAdi`, `tutar`, `durum`, `olusturmaTarihi`); Domain nesnesi dışarı verilmez.
+
+Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json`) biçiminde döner:
+
+```json
+{ "title": "İş kuralı ihlali", "status": 400, "detail": "Yeni siparişler silinemez. Önce ödeyin ya da iptal edin.", "traceId": "00-..." }
+```
+
+| Durum | Ne zaman |
+| --- | --- |
+| 400 + `errors` | Biçim hatası (ör. boş `musteriAdi`) |
+| 400 + `detail` | İş kuralı ihlali (`DomainHatasi`) |
+| 404 | Sipariş yok |
+| 409 | Aynı sipariş eşzamanlı değiştirildi (`xmin`) |
+
+Örnek istekler: `src/SiparisLab.Api/SiparisLab.Api.http` (Visual Studio ya da VS Code REST Client ile tek tıkla gönderilir).
 
 ## Web arayüzü (MVC)
 
-`SiparisLab.Web`, Api ile **aynı servisleri** (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSorguServisi`) kullanır; yalnızca JSON yerine HTML döndürür.
+`SiparisLab.Web`, Api ile **aynı servisleri** (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`) kullanır; yalnızca JSON yerine HTML döndürür.
 
-- Sipariş listesi, duruma göre filtre, yeni sipariş formu, öde ve iptal düğmeleri (yalnızca "Yeni" siparişlerde).
+- Sipariş listesi, duruma göre filtre, yeni sipariş formu, öde ve iptal düğmeleri (yalnızca "Yeni" siparişlerde), onaylı sil düğmesi (ödenmiş ve iptal edilmiş siparişlerde).
 - Biçim kontrolü `[Required]`/`[StringLength]` ile, iş kuralı kontrolü Domain'de: Domain hatası formun üstünde gösterilir (Api'deki 400 karşılığı), eşzamanlılık çakışması liste üstünde uyarı olarak gösterilir (Api'deki 409 karşılığı).
 - Durum değiştiren işlemler `POST` + anti-forgery token ile yapılır; kayıttan sonra yönlendirme (PRG) uygulanır, F5 işlemi tekrarlamaz.
 - Kültür `tr-TR` sabittir: tutar `149,90`, para birimi `₺`, tarihler Türkçe biçimde görünür.
@@ -97,7 +117,7 @@ Gereksinimler: .NET 9 SDK ve Docker.
 dotnet test
 ```
 
-Domain kuralları, servisler (Moq ile sahte repository ve yayınlayıcı), hata işleyiciler ve `EfSiparisRepository` (EF InMemory) test edilir: 29 test. Testler Docker gerektirmez. Web controller'ı için test henüz yoktur.
+Domain kuralları, servisler (Moq ile sahte repository ve yayınlayıcı), hata işleyiciler ve `EfSiparisRepository` (EF InMemory) test edilir: 37 test. Testler Docker gerektirmez. Web controller'ı için test henüz yoktur.
 
 ## CI/CD (GitHub Actions)
 
