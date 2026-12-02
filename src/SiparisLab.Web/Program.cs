@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Sohbet;
 using SiparisLab.Infrastructure.Veritabani;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,9 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 builder.Services.AltyapiEkle(baglantiMetni,rabbitmq);
 builder.Services.UygulamaEkle();
+// Sağ alttaki sohbet kutusu: ayarlar "Langflow" bölümünden (anahtar git'e girmeyen dosyada).
+builder.Services.SohbetEkle(
+    builder.Configuration.GetSection("Langflow").Get<LangflowAyarlari>() ?? new LangflowAyarlari());
 var app = builder.Build();
 
 // Admin hesabının şifresi yoksa gizli ayardan (Admin:Sifre) verilir; varsa dokunulmaz.

@@ -25,7 +25,7 @@ Her projenin içinde dosyalar türüne göre klasördedir; namespace klasörle a
 | Proje | Klasörler |
 | --- | --- |
 | Application | `Arayuzler/` (okuyucu, yazıcı, olay yayınlayıcı), `Servisler/`, `Olaylar/`, `Yetki/` (`IAktifKullanici`, `Roller`, `YetkiHatasi`) |
-| Infrastructure | `Veritabani/` (DbContext, repository, EF ayarları), `Mesajlasma/` (RabbitMQ), `Kimlik/` (Identity), `Migrations/` |
+| Infrastructure | `Veritabani/` (DbContext, repository, EF ayarları), `Mesajlasma/` (RabbitMQ), `Kimlik/` (Identity), `Sohbet/` (Langflow istemcisi), `Migrations/` |
 | Api | `Controllers/`, `Sozlesmeler/` (istek/yanıt DTO'ları), `HataIsleyiciler/`, `Kimlik/` (JWT) |
 | Web | `Controllers/`, `Models/`, `Views/` |
 | Worker | `Isleyiciler/`, `SiparisOlayiTuketici` |
@@ -93,6 +93,33 @@ Gereksinimler: .NET 9 SDK ve Docker.
 | Api belgesi ve deneme arayüzü (Scalar) | `http://localhost:5213/scalar` |
 | Api sağlık kontrolü | `http://localhost:5213/health` |
 | RabbitMQ yönetim paneli | `http://localhost:15672` |
+
+## Sohbet asistanı (chatbot)
+
+Web'de giriş yapan kullanıcı sağ alttaki **Sohbet** kutusundan yapay zekâ asistanına yazabilir.
+
+```
+Tarayıcı -> Web (POST /Sohbet/Sor) -> Langflow (akış) -> LiteLLM -> Ollama (qwen3-vl:4b-instruct)
+                                         |
+                                      MongoDB (sohbet geçmişi)
+```
+
+1. [Ollama](https://ollama.com)'yı bilgisayara kur ve modeli indir: `ollama pull qwen3-vl:4b-instruct`
+2. `.env` içine `LITELLM_MASTER_KEY` (`sk-` ile başlar), `MONGO_PASSWORD`, `LANGFLOW_PASSWORD` ve `LANGFLOW_SECRET_KEY` yaz. `LANGFLOW_SECRET_KEY` 32 baytlık url-safe base64 olmalı: `openssl rand -base64 32 | tr '+/' '-_'`
+3. `docker compose up -d` (LiteLLM, MongoDB ve Langflow da başlar; model ayarı `litellm/config.yaml`).
+4. `http://localhost:7860` adresinde (`siparislab` / `LANGFLOW_PASSWORD`) akışı kur: Chat Input -> **Mongo Hafiza Oku** -> **OpenAI** (Model Name `siparis-asistani`, API Base `http://litellm:4000/v1`, API Key `LITELLM_MASTER_KEY`) -> **Mongo Hafiza Kaydet** -> Chat Output. İki Mongo kutusu özel bileşendir; akış Langflow'un volume'unda durur, **repoda değildir**.
+5. Langflow'da API anahtarı oluştur ve `src/SiparisLab.Web/appsettings.Development.json` içine yaz:
+   ```json
+   "Langflow": { "AkisId": "<AKIS_KIMLIGI>", "ApiAnahtari": "<LANGFLOW_API_ANAHTARI>" }
+   ```
+
+| Servis | Adres (yalnızca bu bilgisayardan) |
+| --- | --- |
+| Langflow | `http://localhost:7860` |
+| LiteLLM | `http://localhost:4000` (ağa açık, anahtar ister) |
+| MongoDB | `localhost:27017` (veritabanı `siparislab_chat`, koleksiyon `mesajlar`) |
+
+Her kullanıcının sohbet geçmişi kendi kullanıcı kimliğiyle ayrılır. Asistan henüz siparişleri göremez.
 
 ## Giriş ve yetki
 
@@ -212,6 +239,7 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 - **Outbox deseni yok:** sipariş veritabanına yazıldıktan sonra RabbitMQ erişilemezse olay yayınlanamaz ve tutarsızlık oluşur.
 - **Idempotency yok:** mesaj en az bir kez teslim edilir (at-least-once); aynı mesaj iki kez gelirse işleyiciler iki kez çalışır.
 - Listeleme sayfalama yapmaz.
+- Sohbet asistanı siparişlere erişemez; Langflow akışı ve özel bileşenleri repoda tutulmaz; sohbet kutusu Api'de yok.
 - Web controller'ı için birim testi yok; Web için `Dockerfile` ve imaj iş akışı yok.
 - RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.
 - Gerçek bir sunucuya otomatik dağıtım yok (imajlar yalnızca registry'ye yayınlanır).
