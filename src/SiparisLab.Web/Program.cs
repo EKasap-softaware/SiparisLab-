@@ -1,4 +1,6 @@
-﻿using SiparisLab.Application;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Localization;
+using SiparisLab.Application;
 using SiparisLab.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +25,15 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Kültürü bilgisayarın ayarına bırakma: form değerleri ("149,90"), para birimi (₺) ve tarihler hep Türkçe.
+var turkce = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(turkce),
+    SupportedCultures = [turkce],
+    SupportedUICultures = [turkce]
+});
 app.UseRouting();
 
 app.UseAuthorization();
