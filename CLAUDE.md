@@ -17,14 +17,14 @@ Sipariş oluşturan, ödeyen ve iptal eden .NET 9 sistemi: PostgreSQL (EF Core),
 | Proje | Rol |
 | --- | --- |
 | `src/SiparisLab.Domain` | `Siparis` ve iş kuralları. Hiçbir şeye bağımlı değil |
-| `src/SiparisLab.Application` | Servisler (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`) ve arayüzler. `UygulamaEkle()` kayıtları |
-| `src/SiparisLab.Infrastructure` | EF Core (`SiparisDbContext`, `EfSiparisRepository`), RabbitMQ gerçek kodu, migration'lar. `AltyapiEkle()` kayıtları |
-| `src/SiparisLab.Api` | REST API (JSON), hata işleyiciler, `wwwroot/index.html` |
-| `src/SiparisLab.Web` | MVC arayüz (HTML), aynı Application servislerini kullanır |
+| `src/SiparisLab.Application` | Servisler (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`), arayüzler (`IAktifKullanici` dahil), `YetkiHatasi`, `Roller`. `UygulamaEkle()` kayıtları |
+| `src/SiparisLab.Infrastructure` | EF Core (`SiparisDbContext : IdentityDbContext<Kullanici>`, `EfSiparisRepository`), RabbitMQ gerçek kodu, migration'lar, `Kimlik/` (Identity: `Kullanici`, tohum verisi, `HttpAktifKullanici`, `KimlikSecenekleri`, Türkçe hatalar). `AltyapiEkle()` kayıtları |
+| `src/SiparisLab.Api` | REST API (JSON), JWT (`Kimlik/`: `TokenUretici`, `JwtAyarlari`), `HesapController` (`/api/hesap/giris`, `/ben`), hata işleyiciler, `wwwroot/index.html` |
+| `src/SiparisLab.Web` | MVC arayüz (HTML), cookie ile giriş (`HesapController`: Kayit, Giris, Cikis), aynı Application servislerini kullanır |
 | `src/SiparisLab.Worker` | RabbitMQ'yu dinler, işleyicileri çalıştırır |
 | `tests/SiparisLab.Tests` | xUnit + Moq + EF InMemory |
 
-Ok içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. **Application EF Core'u ve RabbitMQ'yu tanımaz**; arayüzleri (`ISiparisYazici`, `ISiparisOkuyucu`, `ISiparisOlayYayinlayici`) Application'da tanımlanır, Infrastructure uygular, `Program.cs` bağlar. Domain'e altyapı bilgisi (xmin gibi) girmez.
+Ok içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. **Application EF Core'u ve RabbitMQ'yu tanımaz**; arayüzleri (`ISiparisYazici`, `ISiparisOkuyucu`, `ISiparisOlayYayinlayici`) Application'da tanımlanır, Infrastructure uygular, `Program.cs` bağlar. Domain'e altyapı bilgisi (xmin, Identity gibi) girmez: `Siparis` yalnızca `MusteriId` (string) tutar, `Kullanici`'yı tanımaz.
 
 ## Komutlar
 
@@ -46,7 +46,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 ## Yapılandırma ve sırlar
 
 - `.env` (Docker şifreleri), `.env.api` (Api konteyneri), `src/SiparisLab.Web/appsettings.Development.json`: **git'e girmez**. `.env.example` şablondur.
-- Api ve Worker: `dotnet user-secrets` (`ConnectionStrings:Siparis`, `RabbitMq:Sifre`). Docker/CI: `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `RabbitMq__Host` ortam değişkenleri. İmajın içinde şifre yoktur.
+- Api ve Worker: `dotnet user-secrets` (`ConnectionStrings:Siparis`, `RabbitMq:Sifre`). Api'de ayrıca `Jwt:Anahtar` (en az 32 bayt; yoksa Api açılmaz), Api ve Web'de `Admin:Sifre` (ilk açılışta admin hesabına verilir). Docker/CI: `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `RabbitMq__Host`, `Jwt__Anahtar`, `Admin__Sifre` ortam değişkenleri. İmajın içinde şifre yoktur.
 - `src/SiparisLab.Worker/appsettings.Local.json` (Worker şifresi; `Program.cs` her ortamda okur, varsa) ve Api/Web `appsettings.Development.json`: git'e ve Docker imajına girmez.
 - `appsettings.json` dosyalarında şifre alanları boştur; bir şifreyi oraya yazma. Worker'ın `appsettings.Development.json` dosyası git'te izleniyor: ona da şifre yazma.
 
@@ -58,6 +58,9 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - **Hata eşlemesi:** `DomainHatasi` -> Api'de 400, Web'de formun üstünde mesaj. `DbUpdateConcurrencyException` (xmin) -> Api'de 409, Web'de uyarı. Api'deki tüm hatalar (doğrulama, 404, 500 dahil) `ProblemDetails` (`application/problem+json`) biçiminde döner; işleyiciler `IProblemDetailsService` kullanır.
 - **Api sözleşmesi:** controller'lar `Siparis` döndürmez, `SiparisYaniti` (DTO) döndürür. İstek doğrulaması `SiparisOlusturIstegi` üzerinde data annotation ile; iş kuralları Domain'de. Her action `ProducesResponseType` ile olası kodlarını bildirir.
 - **Api adresleri (Development):** `/scalar` (test arayüzü), `/openapi/v1.json`, `/health`. Üretimde OpenAPI/Scalar kapalı. Örnek istekler `SiparisLab.Api.http` dosyasında.
+- **Kimlik ve yetki:** Identity tabloları siparişlerle aynı veritabanında. Roller `Admin` ve `Musteri` (`Roller` sınıfı). Admin hesabı (`admin@siparislab.local`) tohum verisiyle şifresiz gelir, şifreyi `KimlikTohumlayici` açılışta `Admin:Sifre`'den verir. Şifre kuralları `KimlikSecenekleri`'nde (Web ve Api ortak).
+- **Yetki kuralları serviste, controller'da değil:** servisler `IAktifKullanici` alır. Müşteri yalnızca kendi siparişini görür/öder/iptal eder; başkasının siparişi `null`/`false` döner (Api 404, sızıntı yok). Silme yalnızca admin: `YetkiHatasi` -> Api 403, Web'de mesaj. Controller'daki `[Authorize]` yalnızca "giriş yapmış mı" kontrolüdür; Web'de düğme gizlemek kolaylıktır, koruma değildir.
+- **Cookie (Web) ve JWT (Api):** Web `AddIdentity` + cookie `SiparisLab.Oturum`; Api `AddIdentityCore` + JwtBearer (`MapInboundClaims = false`, claim'ler `sub`, `email`, `role`, `ad_soyad`). `HttpAktifKullanici` ikisini de okur. Sipariş açarken müşteri adı `ad_soyad` claim'inden gelir, istekte yoktur.
 - **Okuma ve yazma ayrı:** `ISiparisOkuyucu` (izlenen nesne döner, değişiklik için) ve `ISiparisYazici`. `ListeleAsync` `AsNoTracking` kullanır; değiştireceğin nesneyi `IdIleGetirAsync` ile oku.
 - Web: durum değiştiren işlemler `POST` + anti-forgery, sonra yönlendirme (PRG). Kültür `tr-TR`.
 
@@ -65,7 +68,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Testler Docker gerektirmez (37 test).
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (53 test).
 - Web controller'ı için test henüz yok.
 
 ## Git ve GitHub
@@ -101,6 +104,9 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 - Konteynerin içindeki `localhost` konteynerin kendisidir; bilgisayardaki servisler için `host.docker.internal`.
 - Visual Studio'nun **Container (Dockerfile)** profili `user-secrets` ve `.env.api` kullanmaz; şifre boş kalır ve RabbitMQ `ACCESS_REFUSED` verir. Normal çalıştırma için `http` profili.
 - Bir RabbitMQ kuyruğunun ayarını (arguments, dead-letter) değiştirirsen `PRECONDITION_FAILED` alırsın: kuyruğu panelden sil, uygulama yeniden kursun.
+- Bir migration'ı `dotnet ef ... --no-build` ile uygularken Api'nin `bin`'i eskiyse "PendingModelChangesWarning" alırsın: önce Api'yi derle.
+- `HasData` (tohum verisi) değerleri sabit olmalı (`KimlikTohumlari`); `Guid.NewGuid()` ya da `DateTime.Now` yazılırsa her migration'da sahte bir UPDATE üretilir.
+- Windows'ta Git Bash'ten `curl` ile Türkçe karakter (ş, ğ) gönderirken karakter `s`'ye dönebilir; bu uygulamanın değil komut satırının sorunu.
 - `xmin` migration'ı `AddColumn` içerir ama Npgsql sistem sütununu SQL'e yazmaz; tabloda değişiklik olmaz.
 - Docker Desktop kapalıyken `docker` komutları "cannot find the file specified" der.
 - **Claude Desktop paketli (MSIX) bir uygulamadır:** Claude'un içinden `%APPDATA%`'ya yazılanlar (ör. `dotnet user-secrets set`) Claude'a özel bir kopyaya gider, kullanıcının Visual Studio'su ve terminali görmez (belirti: boş şifre, RabbitMQ `ACCESS_REFUSED`). Bu yüzden sırlar proje klasöründeki yok sayılan dosyalarda tutulur (`appsettings.Development.json`: Api ve Web, `appsettings.Local.json`: Worker).
