@@ -1,5 +1,4 @@
-﻿// src/SiparisLab.Domain/Siparis.cs
-namespace SiparisLab.Domain;
+﻿namespace SiparisLab.Domain;
 
 public class Siparis
 {

@@ -1,4 +1,3 @@
-// src/SiparisLab.Infrastructure/Kimlik/Kullanici.cs
 using Microsoft.AspNetCore.Identity;
 
 namespace SiparisLab.Infrastructure;

@@ -1,7 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SiparisLab.Application;
+using SiparisLab.Application.Servisler;
+using SiparisLab.Application.Yetki;
 using SiparisLab.Domain;
 using SiparisLab.Web.Models;
 

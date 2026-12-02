@@ -29,6 +29,7 @@ Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası 
 - **Sipariş silme yalnızca yöneticinin.** Müşteri silmeye çalışırsa 403.
 - **Api `POST /api/siparisler` isteğinde `musteriAdi` yok, yalnızca `tutar` var.** Müşteri adı giriş yapan hesaptan gelir; kimse başkası adına sipariş açamaz. Web formundaki müşteri adı alanı da kaldırıldı.
 - Api test ekranındaki (`wwwroot/index.html`) JavaScript sözdizimi hatası düzeltildi; sayfa yeniden çalışıyor.
+- Kod düzeni: projelerin içindeki dosyalar türüne göre klasörlere ayrıldı (`Application/Arayuzler`, `Servisler`, `Olaylar`, `Yetki`; `Infrastructure/Veritabani`, `Mesajlasma`; `Api/Sozlesmeler`, `HataIsleyiciler`; `Worker/Isleyiciler`; testler `Domain`, `Application`, `Infrastructure`, `Api`, `Ortak`). Namespace'ler klasörle aynı. Tüm dosyalar `namespace X;` biçiminde, using'ler sıralı, eskiyen dosya yolu yorumları kaldırıldı. Kod stili kuralları `.editorconfig`'de. Davranış değişmedi.
 
 ## [0.4.0] - 2026-12-02
 

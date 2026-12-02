@@ -1,7 +1,7 @@
-// src/SiparisLab.Api/Controllers/SiparislerController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application;
+using SiparisLab.Api.Sozlesmeler;
+using SiparisLab.Application.Servisler;
 using SiparisLab.Domain;
 
 namespace SiparisLab.Api.Controllers;

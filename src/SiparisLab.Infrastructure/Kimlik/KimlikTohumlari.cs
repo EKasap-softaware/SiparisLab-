@@ -1,4 +1,3 @@
-// src/SiparisLab.Infrastructure/Kimlik/KimlikTohumlari.cs
 namespace SiparisLab.Infrastructure;
 
 // Tohum (seed) verisi: veritabanı ilk kurulduğunda hazır gelen roller ve admin hesabı.

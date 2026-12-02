@@ -1,4 +1,3 @@
-// src/SiparisLab.Infrastructure/Kimlik/KimlikSecenekleri.cs
 using Microsoft.AspNetCore.Identity;
 
 namespace SiparisLab.Infrastructure;

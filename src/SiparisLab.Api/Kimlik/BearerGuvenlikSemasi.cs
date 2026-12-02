@@ -1,4 +1,3 @@
-// src/SiparisLab.Api/Kimlik/BearerGuvenlikSemasi.cs
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi.Models;
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Veritabani;
 
 var builder = WebApplication.CreateBuilder(args);
 

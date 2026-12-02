@@ -1,4 +1,3 @@
-// src/SiparisLab.Api/Kimlik/JwtAyarlari.cs
 namespace SiparisLab.Api;
 
 // appsettings "Jwt" bölümü. Anahtar GİZLİDİR: appsettings.json'da boş, gerçek değer
