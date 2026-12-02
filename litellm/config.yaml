@@ -1,0 +1,5 @@
+model_list:
+  - model_name: siparis-asistani
+    litellm_params:
+      model: ollama_chat/qwen3-vl:4b-instruct
+      api_base: http://host.docker.internal:11434
