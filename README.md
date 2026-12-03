@@ -121,6 +121,19 @@ Tarayıcı -> Web (POST /Sohbet/Sor) -> Langflow (akış) -> LiteLLM -> Ollama (
 
 Her kullanıcının sohbet geçmişi kendi kullanıcı kimliğiyle ayrılır.
 
+**Hafıza:**
+
+| Tür | Ne tutar | Nerede |
+| --- | --- | --- |
+| Kısa süreli | Son 10 mesaj | `mesajlar` koleksiyonu (Langflow okur ve yazar) |
+| Uzun süreli | "hatırla:" ile kaydedilen notlar (modele en yeni 20'si gider) | `notlar` koleksiyonu (.NET, `MongoSohbetHafizasi`) |
+
+Sohbet kutusuna `hatırla: <not>` yazınca not kaydedilir; `unut` yazınca **notlar ve sohbet geçmişi kalıcı olarak silinir**. Bu komutlar modele gönderilmez. Web için `appsettings.Development.json` içine MongoDB şifresi de gerekir:
+
+```json
+"Mongo": { "Sifre": "<MONGO_PASSWORD>" }
+```
+
 **Sipariş bilgisi:** her soruda `SiparisliSohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
 
 ## Giriş ve yetki

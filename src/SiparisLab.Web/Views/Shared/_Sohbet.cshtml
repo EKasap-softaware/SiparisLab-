@@ -4,7 +4,7 @@
         <div id="sohbet-mesajlar" class="card-body" aria-live="polite"></div>
         <form id="sohbet-form" class="card-footer d-flex gap-2">
             @Html.AntiForgeryToken()
-            <input id="sohbet-girdi" class="form-control" maxlength="500" placeholder="Mesajını yaz..." autocomplete="off" />
+            <input id="sohbet-girdi" class="form-control" maxlength="500" placeholder="Mesajını yaz... (hatırla: ... / unut)" autocomplete="off" />
             <button type="submit" class="btn btn-primary">Gönder</button>
         </form>
     </div>
