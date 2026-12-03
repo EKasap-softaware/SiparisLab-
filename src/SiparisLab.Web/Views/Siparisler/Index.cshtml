@@ -1,4 +1,5 @@
-﻿@model List<SiparisSatiriViewModel>
+﻿@using SiparisLab.Application.Sayfalama
+@model Sayfa<SiparisSatiriViewModel>
 @{
     ViewData["Title"] = "Siparişler";
     var secili = ViewData["SeciliDurum"] as SiparisDurumu?;
@@ -30,9 +31,9 @@
     <button type="submit" class="btn btn-secondary">Filtrele</button>
 </form>
 
-@if (Model.Count == 0)
+@if (Model.Ogeler.Count == 0)
 {
-    <p>Henüz sipariş yok.</p>
+    <p>@(Model.ToplamKayit == 0 ? "Henüz sipariş yok." : "Bu sayfada sipariş yok.")</p>
 }
 else
 {
@@ -41,7 +42,7 @@ else
             <tr><th>Müşteri</th><th>Tutar</th><th>Durum</th><th>Tarih</th><th></th></tr>
         </thead>
         <tbody>
-            @foreach (var s in Model)
+            @foreach (var s in Model.Ogeler)
             {
                 <tr>
                     <td>@s.MusteriAdi</td>
@@ -78,4 +79,20 @@ else
             }
         </tbody>
     </table>
+}
+
+@if (Model.ToplamSayfa > 1 || Model.No > 1)
+{
+    var onceki = Math.Min(Model.No - 1, Model.ToplamSayfa);
+    <nav class="d-flex align-items-center gap-3">
+        @if (Model.No > 1)
+        {
+            <a asp-action="Index" asp-route-durum="@secili" asp-route-sayfa="@onceki" class="btn btn-sm btn-outline-secondary">Önceki</a>
+        }
+        <span>Sayfa @Model.No / @Model.ToplamSayfa (@Model.ToplamKayit sipariş)</span>
+        @if (Model.No < Model.ToplamSayfa)
+        {
+            <a asp-action="Index" asp-route-durum="@secili" asp-route-sayfa="@(Model.No + 1)" class="btn btn-sm btn-outline-secondary">Sonraki</a>
+        }
+    </nav>
 }

@@ -1,4 +1,4 @@
-﻿using SiparisLab.Domain;
+using SiparisLab.Domain;
 using SiparisLab.Tests.Ortak;
 
 namespace SiparisLab.Tests.Domain;
@@ -11,7 +11,7 @@ public class SiparisTests
         var siparis = new Siparis(SahteKullanici.MusteriId, "Ali", 150m);
 
         Assert.Equal("Ali", siparis.MusteriAdi);
-        Assert.Equal(150m, siparis.Tutar); 
+        Assert.Equal(150m, siparis.Tutar);
         Assert.Equal(SiparisDurumu.Yeni, siparis.Durum);
         Assert.NotEqual(Guid.Empty, siparis.Id);
     }
@@ -28,7 +28,8 @@ public class SiparisTests
     [InlineData(" ")]
     [InlineData(null)]
     public void musteri_adi_bossa_hata_verir(string? musteriAdi)
-    { Assert.Throws<DomainHatasi>(() => new Siparis(SahteKullanici.MusteriId, musteriAdi ?? "", 100m));
+    {
+        Assert.Throws<DomainHatasi>(() => new Siparis(SahteKullanici.MusteriId, musteriAdi ?? "", 100m));
     }
     [Theory]
     [InlineData("")]
@@ -52,7 +53,7 @@ public class SiparisTests
     {
         var siparis = new Siparis(SahteKullanici.MusteriId, "Ali", 150m);
         siparis.Ode();
-        Assert.Equal(SiparisDurumu.Odendi,siparis.Durum);
+        Assert.Equal(SiparisDurumu.Odendi, siparis.Durum);
     }
     [Fact]
     public void Iptal_edilen_siparis_odeyemez()

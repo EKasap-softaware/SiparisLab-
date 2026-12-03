@@ -1,4 +1,5 @@
-﻿using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Sayfalama;
 using SiparisLab.Application.Yetki;
 using SiparisLab.Domain;
 
@@ -26,5 +27,11 @@ public class SiparisSorguServisi
     {
         var musteriId = _kullanici.GirisYapmisId();
         return _okuyucu.ListeleAsync(durum, _kullanici.AdminMi ? null : musteriId, ct);
+    }
+
+    public Task<Sayfa<Siparis>> SayfaGetirAsync(SiparisDurumu? durum, SayfaIstegi istek, CancellationToken ct = default)
+    {
+        var musteriId = _kullanici.GirisYapmisId();
+        return _okuyucu.SayfaGetirAsync(durum, _kullanici.AdminMi ? null : musteriId, istek, ct);
     }
 }

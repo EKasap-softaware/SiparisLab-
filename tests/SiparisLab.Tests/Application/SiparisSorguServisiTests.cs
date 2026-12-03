@@ -1,4 +1,4 @@
-﻿using Moq;
+using Moq;
 using SiparisLab.Application.Arayuzler;
 using SiparisLab.Application.Servisler;
 using SiparisLab.Application.Yetki;

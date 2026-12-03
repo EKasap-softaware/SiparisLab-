@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using SiparisLab.Infrastructure.Sohbet;
 
 namespace SiparisLab.Tests.Infrastructure;

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using SiparisLab.Application;
@@ -8,7 +8,7 @@ using SiparisLab.Infrastructure.Veritabani;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var baglantiMetni=builder.Configuration.GetConnectionString("Siparis")??throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı.");
+var baglantiMetni = builder.Configuration.GetConnectionString("Siparis") ?? throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı.");
 
 
 // Add services to the container.

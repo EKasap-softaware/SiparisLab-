@@ -1,4 +1,4 @@
-﻿namespace SiparisLab.Domain;
+namespace SiparisLab.Domain;
 
 public class Siparis
 {
@@ -13,7 +13,7 @@ public class Siparis
             throw new DomainHatasi("Siparişin bir müşterisi olmalı.");
         if (string.IsNullOrWhiteSpace(musteriAdi))
             throw new DomainHatasi("Müşteri adı boş olamaz.");
-        if (tutar <=0)
+        if (tutar <= 0)
             throw new DomainHatasi("Tutar sıfırdan büyük olmalı.");
 
         Id = Guid.NewGuid();
@@ -23,7 +23,7 @@ public class Siparis
         Durum = SiparisDurumu.Yeni;
         OlusturmaTarihi = DateTime.UtcNow;
     }
-    
+
     public Guid Id { get; private set; }
     public string MusteriId { get; private set; } = null!;
     public string MusteriAdi { get; private set; } = null!;
@@ -36,8 +36,9 @@ public class Siparis
             throw new DomainHatasi("Sadece yeni siparişler ödenebilir.");
         Durum = SiparisDurumu.Odendi;
     }
-    public void IptalEt() {
-        if(Durum!= SiparisDurumu.Yeni)
+    public void IptalEt()
+    {
+        if (Durum != SiparisDurumu.Yeni)
             throw new DomainHatasi("Sadece yeni siparişler iptal edilebilir.");
         Durum = SiparisDurumu.Iptal;
     }

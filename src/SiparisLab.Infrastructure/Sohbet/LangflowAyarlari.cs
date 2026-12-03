@@ -1,4 +1,4 @@
-﻿namespace SiparisLab.Infrastructure.Sohbet;
+namespace SiparisLab.Infrastructure.Sohbet;
 
 public class LangflowAyarlari
 {

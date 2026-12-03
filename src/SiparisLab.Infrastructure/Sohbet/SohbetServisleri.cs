@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using SiparisLab.Application.Arayuzler;
 using SiparisLab.Application.Servisler;
 

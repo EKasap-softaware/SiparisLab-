@@ -1,4 +1,4 @@
-﻿using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Arayuzler;
 using SiparisLab.Application.Olaylar;
 using SiparisLab.Application.Yetki;
 using SiparisLab.Domain;

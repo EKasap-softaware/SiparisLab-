@@ -1,4 +1,4 @@
-﻿using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Arayuzler;
 using SiparisLab.Application.Yetki;
 
 namespace SiparisLab.Application.Servisler;
