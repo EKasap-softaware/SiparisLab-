@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\src\SiparisLab.Application\SiparisLab.Application.csproj" />
     <ProjectReference Include="..\..\src\SiparisLab.Infrastructure\SiparisLab.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\SiparisLab.Api\SiparisLab.Api.csproj" />
+    <ProjectReference Include="..\..\src\SiparisLab.Mcp\SiparisLab.Mcp.csproj" />
   </ItemGroup>
 
 </Project>

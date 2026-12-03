@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "siparislab": {
+      "command": "dotnet",
+      "args": ["run", "--project", "src/SiparisLab.Mcp", "--no-build"],
+      "env": {
+        "SIPARISLAB_API_ADRESI": "${SIPARISLAB_API_ADRESI:-http://localhost:5213}",
+        "SIPARISLAB_EPOSTA": "${SIPARISLAB_EPOSTA:-}",
+        "SIPARISLAB_SIFRE": "${SIPARISLAB_SIFRE:-}"
+      }
+    }
+  }
+}
