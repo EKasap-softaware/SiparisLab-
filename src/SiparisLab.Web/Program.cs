@@ -37,9 +37,10 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 builder.Services.AltyapiEkle(baglantiMetni,rabbitmq);
 builder.Services.UygulamaEkle();
-// Sağ alttaki sohbet kutusu: ayarlar "Langflow" bölümünden (anahtar git'e girmeyen dosyada).
+// Sağ alttaki sohbet kutusu: ayarlar "Langflow" ve "Mongo" bölümlerinden (sırlar git'e girmeyen dosyada).
 builder.Services.SohbetEkle(
-    builder.Configuration.GetSection("Langflow").Get<LangflowAyarlari>() ?? new LangflowAyarlari());
+    builder.Configuration.GetSection("Langflow").Get<LangflowAyarlari>() ?? new LangflowAyarlari(),
+    builder.Configuration.GetSection("Mongo").Get<MongoAyarlari>() ?? new MongoAyarlari());
 var app = builder.Build();
 
 // Admin hesabının şifresi yoksa gizli ayardan (Admin:Sifre) verilir; varsa dokunulmaz.

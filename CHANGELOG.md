@@ -15,6 +15,7 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
+- Sohbet asistanında uzun süreli hafıza: `hatırla: <not>` notu MongoDB'de saklar ve sonraki sorularda modele verir; `unut` notları ve sohbet geçmişini siler. .NET MongoDB'ye `MongoDB.Driver` ile bağlanır (`ISohbetHafizasi`, `MongoSohbetHafizasi`, `HafizaliSohbetAsistani`). Web'e `Mongo:Sifre` ayarı gerekir.
 - Sohbet asistanı: Web'de giriş yapan kullanıcıya sağ altta sohbet kutusu (`POST /Sohbet/Sor`, anti-forgery korumalı, mesaj en fazla 500 karakter). `ISohbetAsistani` arayüzü Application'da, Langflow istemcisi `Infrastructure/Sohbet`'te. Sohbet geçmişi kullanıcıya göre ayrılır.
 - Sohbet asistanı siparişleri biliyor: soran kişinin siparişlerinden adet/toplam özeti ve en yeni 20 sipariş her soruyla akışa gönderilir (müşteri yalnızca kendininkini, yönetici hepsini). Özet sohbet geçmişine yazılmaz. Akıştaki "Mongo Hafiza Oku" bileşenine "Ek Bilgi" alanı eklendi; eski akış yedekten yeniden içe aktarılmalı.
 - Langflow akışının şifresiz yedeği: `langflow/siparis-asistani.json` (özel Mongo hafıza bileşenlerinin kodu dahil).
