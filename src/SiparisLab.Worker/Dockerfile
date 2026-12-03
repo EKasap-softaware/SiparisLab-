@@ -13,8 +13,9 @@ RUN dotnet restore src/SiparisLab.Worker/SiparisLab.Worker.csproj
 COPY src/ src/
 RUN dotnet publish src/SiparisLab.Worker/SiparisLab.Worker.csproj -c Release -o /app --no-restore
 
-# Çalışma aşaması: Worker web sunucusu değil, ASP.NET gerekmez (yalnızca .NET runtime)
-FROM mcr.microsoft.com/dotnet/runtime:9.0 AS final
+# Çalışma aşaması: Worker web sunucusu değil ama Infrastructure, ASP.NET Core çatısına (Identity, HttpContext)
+# referans veriyor; yalnızca "runtime" imajında uygulama açılmaz.
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID

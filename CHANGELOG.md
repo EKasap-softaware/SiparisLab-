@@ -15,6 +15,7 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
+- Docker: Web ve migration (EF bundle) imajları; `docker compose --profile uygulama` ile Api (8081), Web (8082) ve Worker konteynerde. CI dört imajı derler ve uygulama imajlarının açıldığını kontrol eder. LiteLLM imajı özetle sabitlendi.
 - Güvenilir mesajlaşma: outbox (`outbox_mesajlari`), idempotent tüketici (`islenen_mesajlar`), işleyicide 3 deneme, RabbitMQ yayın onayı. Migration `OutboxVeIdempotency`. **Worker artık `ConnectionStrings:Siparis` ister**; Api ve Web RabbitMQ'ya bağlanmaz, olaylar ancak Worker çalışırken gider.
 - MCP sunucusu (`SiparisLab.Mcp`)
 - Proje skill'leri (`.claude/skills/yeni-ozellik`, `her-seyi-ac`) ve ders notları (`docs/ders/`).
@@ -31,6 +32,9 @@ Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası 
 - Tohum verisi: ilk kurulumda `admin@siparislab.local` yönetici hesabı gelir. Şifresi git'te değil, açılışta `Admin:Sifre` ayarından verilir.
 - Migration `KimlikVeSahiplik`: var olan siparişler yönetici hesabına atanır.
 - Yetki hatası (`YetkiHatasi`): Api'de 403 ProblemDetails, Web'de liste üstünde mesaj.
+
+### Düzeltildi
+- Worker Docker imajı hiç açılmıyordu ("You must install or update .NET"): çalışma imajı `aspnet:9.0` oldu.
 
 ### Değişti
 - **Bütün sipariş uçları artık giriş ister.** Web'de giriş yapmayan kişi `/Hesap/Giris`'e yönlendirilir; Api token'sız isteğe 401 döner.
