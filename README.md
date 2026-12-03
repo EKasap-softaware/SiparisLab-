@@ -16,6 +16,7 @@ src/
   SiparisLab.Api             REST API (JSON), hata işleyiciler, basit test ekranı (wwwroot/index.html)
   SiparisLab.Web             MVC web arayüzü (liste, filtre, oluştur, öde, iptal)
   SiparisLab.Worker          Kuyruğu dinleyen servis
+  SiparisLab.Mcp             MCP sunucusu (yapay zekâ araçları, Api üzerinden)
 tests/
   SiparisLab.Tests           xUnit + Moq + EF InMemory
 ```
@@ -135,6 +136,23 @@ Sohbet kutusuna `hatırla: <not>` yazınca not kaydedilir; `unut` yazınca **not
 ```
 
 **Sipariş bilgisi:** her soruda `SiparisliSohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
+
+## MCP sunucusu ve Claude Code
+
+`src/SiparisLab.Mcp`, Claude Code gibi bir istemciye iki **salt okunur** araç sunar. Veritabanına bağlanmaz; Api'ye giriş yapar, yetki kuralları aynen geçerlidir.
+
+| Araç | Ne döner |
+| --- | --- |
+| `siparisleri_listele` | Hesabın görebildiği siparişler (durum filtresi, en fazla 100) |
+| `siparis_ozeti` | Adet ve tutar toplamları, duruma göre |
+
+1. `dotnet build`, sonra Api'yi çalıştır.
+2. Claude Code'u açacağın terminalde `SIPARISLAB_EPOSTA` ve `SIPARISLAB_SIFRE` ortam değişkenlerini tanımla (en az yetki için müşteri hesabı kullan). Şifreyi `.mcp.json`'a yazma.
+3. Proje kökünde `claude` çalıştır, `.mcp.json` sunucusunu onayla; `/mcp` ile bağlantıyı gör.
+
+**Skills:** `.claude/skills/` altında `yeni-ozellik` (test önce geliştirme sırası) ve `her-seyi-ac` (projeyi başlatma) tarifleri vardır.
+
+Ders notları `docs/ders/` klasöründedir.
 
 ## Giriş ve yetki
 

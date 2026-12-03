@@ -2,6 +2,9 @@ bin/
 obj/
 .vs/
 
+# Claude Code'un bu bilgisayara ozel ayarlari
+.claude/settings.local.json
+
 # Gizli ve kisisel dosyalar
 .env
 *.user

@@ -22,6 +22,7 @@ Sipariş oluşturan, ödeyen ve iptal eden .NET 9 sistemi: PostgreSQL (EF Core),
 | `src/SiparisLab.Api` | REST API (JSON), JWT (`Kimlik/`: `TokenUretici`, `JwtAyarlari`), `HesapController` (`/api/hesap/giris`, `/ben`), hata işleyiciler, `wwwroot/index.html` |
 | `src/SiparisLab.Web` | MVC arayüz (HTML), cookie ile giriş (`HesapController`: Kayit, Giris, Cikis), aynı Application servislerini kullanır |
 | `src/SiparisLab.Worker` | RabbitMQ'yu dinler, işleyicileri çalıştırır |
+| `src/SiparisLab.Mcp` | MCP sunucusu (stdio). Yalnızca Api'ye HTTP ile bağlanır, diğer projelere referans vermez. Araçlar salt okunur |
 | `tests/SiparisLab.Tests` | xUnit + Moq + EF InMemory |
 
 Ok içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. **Application EF Core'u ve RabbitMQ'yu tanımaz**; arayüzleri (`ISiparisYazici`, `ISiparisOkuyucu`, `ISiparisOlayYayinlayici`) Application'da tanımlanır, Infrastructure uygular, `Program.cs` bağlar. Domain'e altyapı bilgisi (xmin, Identity gibi) girmez: `Siparis` yalnızca `MusteriId` (string) tutar, `Kullanici`'yı tanımaz.
@@ -75,11 +76,18 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - Tuzaklar: `LANGFLOW_SECRET_KEY` hex değil url-safe base64 (44 karakter) olmalı; Langflow'un `litellm`'e istek atabilmesi için `LANGFLOW_SSRF_ALLOWED_HOSTS` gerekir; bu imajda hazır MongoDB hafıza bileşeni yoktur (iki özel bileşen kullanılır).
 - Akış Langflow volume'unda yaşar; `langflow/siparis-asistani.json` yedeğidir. Akış değişince yedeği yenile ve commit'ten önce gizli alanların (OpenAI `api_key`, Mongo `sifre`) boş olduğunu doğrula: Langflow dışa aktarımı bunları dosyaya yazabilir.
 
+## MCP ve skills
+
+- MCP sunucusunda standart çıktı protokol içindir: `Console.WriteLine` kullanma, loglar stderr'e gider.
+- Giriş bilgisi `SIPARISLAB_EPOSTA` / `SIPARISLAB_SIFRE` ortam değişkenlerinden; `.mcp.json` git'te, içine sır yazılmaz.
+- `.mcp.json` sunucuyu `--no-build` ile başlatır: önce `dotnet build` (derleme çıktısı protokolü bozardı).
+- Skill'ler `.claude/skills/<ad>/SKILL.md`; `.claude/settings.local.json` git'e girmez.
+
 ## Testler
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (70 test).
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (82 test).
 - Web controller'ı için test henüz yok.
 
 ## Git ve GitHub
