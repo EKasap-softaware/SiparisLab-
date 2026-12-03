@@ -226,34 +226,17 @@ Domain kuralları, servisler (Moq ile sahte repository, yayınlayıcı ve giriş
 | Dosya | Ne zaman | Ne yapar |
 | --- | --- | --- |
 | `ci.yml` | PR açılınca ve `main`'e birleşince | Restore, build ve testleri koşar |
-| `docker.yml` | PR açılınca ve `main`'e birleşince | Api, Worker, Web ve migration imajlarını derler, uygulama imajlarının açılabildiğini kontrol eder; `main`'de GitHub Container Registry'ye (`ghcr.io`) yayınlar (`latest` ve `sha-...` etiketleriyle) |
+| `docker.yml` | PR açılınca ve `main`'e birleşince | Api ve Worker imajlarını derler; `main`'de GitHub Container Registry'ye (`ghcr.io`) yayınlar (`latest` ve `sha-...` etiketleriyle) |
 
 `main` korumalıdır: değişiklik yalnızca pull request ile girer, `Build ve test` kontrolü yeşil olmalıdır ve birleştirme yöntemi squash'tır.
 
 ## Docker
-
-**Her şeyi konteynerde çalıştırmak:** `.env` içine `JWT_ANAHTAR`, `ADMIN_SIFRE`, `LANGFLOW_FLOW_ID` ve `LANGFLOW_API_KEY` de yaz (`.env.example`), sonra:
-
-```bash
-docker compose --profile uygulama up -d --build
-docker compose --profile uygulama stop api web worker   # uygulamaları durdur, veriler kalır
-```
-
-| Servis | Adres |
-| --- | --- |
-| Api | `http://localhost:8081` |
-| Web | `http://localhost:8082` |
-| Worker | günlük: `docker compose logs -f worker` |
-| migration | veritabanı şemasını günceller ve kapanır (EF migration bundle) |
-
-`docker compose up -d` (profilsiz) yalnızca altyapıyı başlatır. `docker compose down -v` kullanma: veriler silinir.
 
 İmajları yerelde derlemek için (proje kökünde):
 
 ```powershell
 docker build -f src/SiparisLab.Api/Dockerfile -t siparislab-api:local .
 docker build -f src/SiparisLab.Worker/Dockerfile -t siparislab-worker:local .
-docker build -f src/SiparisLab.Web/Dockerfile -t siparislab-web:local .
 ```
 
 Şifre ve adresler imajın içinde değildir, çalıştırırken verilir. Konteynerin içindeki `localhost` bilgisayarın değil konteynerin kendisidir; bilgisayardaki PostgreSQL ve RabbitMQ için `host.docker.internal` kullanılır. Git'e girmeyen bir `.env.api` dosyası oluştur:

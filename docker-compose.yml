@@ -35,8 +35,7 @@ services:
       retries: 5
 
   litellm:
-    # Etiket yerine imaj ozeti: "main-stable" zamanla baska bir surumu gosterir.
-    image: ghcr.io/berriai/litellm@sha256:81ce9f779284689bbd209a3b366060d5fc5140bf2d8b9725650f35e2409a2248
+    image: ghcr.io/berriai/litellm:main-stable
     container_name: siparislab-litellm
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
@@ -84,67 +83,6 @@ services:
     depends_on:
       - litellm
       - mongo
-
-  # --- Uygulamalar: yalnizca "uygulama" profiliyle calisir (docker compose --profile uygulama up -d --build) ---
-  # "docker compose up -d" yine yalnizca altyapiyi baslatir; gelistirirken uygulamalar Visual Studio'dan calisir.
-  migration:
-    profiles: [uygulama]
-    build:
-      context: .
-      dockerfile: src/SiparisLab.Infrastructure/Dockerfile.migration
-    environment: &uygulama-ortami
-      ConnectionStrings__Siparis: "Host=db;Port=5432;Database=projemdb;Username=postgres;Password=${POSTGRES_PASSWORD}"
-      Jwt__Anahtar: ${JWT_ANAHTAR:-}
-      Admin__Sifre: ${ADMIN_SIFRE:-}
-    depends_on:
-      db:
-        condition: service_healthy
-
-  api:
-    profiles: [uygulama]
-    build:
-      context: .
-      dockerfile: src/SiparisLab.Api/Dockerfile
-    environment: *uygulama-ortami
-    ports:
-      - "127.0.0.1:8081:8080"
-    depends_on:
-      migration:
-        condition: service_completed_successfully
-
-  web:
-    profiles: [uygulama]
-    build:
-      context: .
-      dockerfile: src/SiparisLab.Web/Dockerfile
-    environment:
-      <<: *uygulama-ortami
-      Langflow__Adres: http://langflow:7860
-      Langflow__AkisId: ${LANGFLOW_FLOW_ID:-}
-      Langflow__ApiAnahtari: ${LANGFLOW_API_KEY:-}
-      Mongo__Host: mongo
-      Mongo__Sifre: ${MONGO_PASSWORD}
-    ports:
-      - "127.0.0.1:8082:8080"
-    depends_on:
-      migration:
-        condition: service_completed_successfully
-
-  worker:
-    profiles: [uygulama]
-    build:
-      context: .
-      dockerfile: src/SiparisLab.Worker/Dockerfile
-    restart: on-failure
-    environment:
-      <<: *uygulama-ortami
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Sifre: ${RABBITMQ_PASSWORD}
-    depends_on:
-      migration:
-        condition: service_completed_successfully
-      rabbitmq:
-        condition: service_healthy
 
 volumes:
   postgres_data:
