@@ -15,7 +15,7 @@ public  class RabbitMqOlayYayinlayici : ISiparisOlayYayinlayici, IAsyncDisposabl
     {_ayarlar = ayarlar;
 
     }
-    public async Task YayinlaAsync(SiparisOlusturuldu olay , CancellationToken ct = default)
+    public async Task YayinlaAsync(SiparisOlusturuldu olay, string mesajKimligi, CancellationToken ct = default)
     {
         await _kilit.WaitAsync(ct);//SemaphoreSlim, aynı anda yalnızca bir iş parçacığının belirli bir kod bloğunu çalıştırmasına izin verir. Bu, çoklu iş parçacıkları arasında kaynaklara erişimi senkronize etmek için kullanılır.Yani kanala 2 tane thread aynı anda kullanamaz.
         try
@@ -23,13 +23,15 @@ public  class RabbitMqOlayYayinlayici : ISiparisOlayYayinlayici, IAsyncDisposabl
             if(_kanal is not { IsOpen: true })
             {
                 _baglanti = await RabbitMqKurulum.FabrikaOlustur(_ayarlar).CreateConnectionAsync(ct);
-                _kanal = await _baglanti.CreateChannelAsync(cancellationToken: ct); 
+                // Publisher confirm: BasicPublishAsync sunucu mesajı aldığını onaylayana kadar bekler, reddederse hata fırlatır.
+                _kanal = await _baglanti.CreateChannelAsync(
+                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), ct);
                 await RabbitMqKurulum.KuyruklariKurAsync(_kanal, _ayarlar, ct);
 
             }
             var govde=JsonSerializer.SerializeToUtf8Bytes(olay);//olay nesnesini jsona çevirip byte dizisine dönüştürüyor. RabbitMQ mesajları byte dizisi olarak gönderir.
-            var ozellikler=new BasicProperties { Persistent=true , ContentType="application/json"};//mesjaların etiketlerini diske yazar sunucununn çökme ihtimaline karşılık. Persistent = true: mesaj diske yazılır. durable kuyrukla birlikte RabbitMQ yeniden başlasa da kalır.
-            await _kanal.BasicPublishAsync(exchange:"",routingKey:_ayarlar.Kuyruk,mandatory:false,basicProperties:ozellikler,body:govde,cancellationToken:ct);//BasicPublishAsync, RabbitMQ'ya mesaj göndermek için kullanılır. exchange: mesajın gönderileceği değişim (exchange) adı. routingKey: mesajın yönlendirileceği kuyruk adı. mandatory: true ise, eğer kuyruk yoksa mesaj geri döner. basicProperties: mesajın özellikleri (örneğin kalıcılık, içerik türü). body: gönderilecek mesajın içeriği (byte dizisi). cancellationToken: işlemi iptal etmek için kullanılan token.
+            var ozellikler=new BasicProperties { Persistent=true , ContentType="application/json", MessageId=mesajKimligi };//mesjaların etiketlerini diske yazar sunucununn çökme ihtimaline karşılık. Persistent = true: mesaj diske yazılır. durable kuyrukla birlikte RabbitMQ yeniden başlasa da kalır.
+            await _kanal.BasicPublishAsync(exchange:"",routingKey:_ayarlar.Kuyruk,mandatory:true,basicProperties:ozellikler,body:govde,cancellationToken:ct);//BasicPublishAsync, RabbitMQ'ya mesaj göndermek için kullanılır. exchange: mesajın gönderileceği değişim (exchange) adı. routingKey: mesajın yönlendirileceği kuyruk adı. mandatory: true, kuyruk yoksa mesaj geri döner ve hata fırlatılır. basicProperties: mesajın özellikleri (örneğin kalıcılık, içerik türü). body: gönderilecek mesajın içeriği (byte dizisi). cancellationToken: işlemi iptal etmek için kullanılan token.
         }
         finally
         {

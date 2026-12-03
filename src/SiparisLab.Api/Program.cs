@@ -14,7 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 var baglantiMetni = builder.Configuration.GetConnectionString("Siparis")
     ?? throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı.");
-var rabbitMq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqAyarlari>() ?? new RabbitMqAyarlari();
 
 // JWT anahtarı yoksa ya da kısaysa uygulama hiç açılmasın: imzasız/zayıf token'la çalışan bir Api'den iyidir.
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtAyarlari>() ?? new JwtAyarlari();
@@ -68,7 +67,7 @@ builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerGuvenlikSemasi>(
 // Sağlık kontrolü: Docker/Kubernetes/yük dengeleyici "uygulama ayakta mı?" diye /health'e sorar.
 builder.Services.AddHealthChecks();
 
-builder.Services.AltyapiEkle(baglantiMetni, rabbitMq);
+builder.Services.AltyapiEkle(baglantiMetni);
 builder.Services.UygulamaEkle();
 
 var app = builder.Build();

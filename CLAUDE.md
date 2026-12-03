@@ -63,7 +63,8 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 - **Kimlik ve yetki:** Identity tabloları siparişlerle aynı veritabanında. Roller `Admin` ve `Musteri` (`Roller` sınıfı). Admin hesabı (`admin@siparislab.local`) tohum verisiyle şifresiz gelir, şifreyi `KimlikTohumlayici` açılışta `Admin:Sifre`'den verir. Şifre kuralları `KimlikSecenekleri`'nde (Web ve Api ortak).
 - **Yetki kuralları serviste, controller'da değil:** servisler `IAktifKullanici` alır. Müşteri yalnızca kendi siparişini görür/öder/iptal eder; başkasının siparişi `null`/`false` döner (Api 404, sızıntı yok). Silme yalnızca admin: `YetkiHatasi` -> Api 403, Web'de mesaj. Controller'daki `[Authorize]` yalnızca "giriş yapmış mı" kontrolüdür; Web'de düğme gizlemek kolaylıktır, koruma değildir.
 - **Cookie (Web) ve JWT (Api):** Web `AddIdentity` + cookie `SiparisLab.Oturum`; Api `AddIdentityCore` + JwtBearer (`MapInboundClaims = false`, claim'ler `sub`, `email`, `role`, `ad_soyad`). `HttpAktifKullanici` ikisini de okur. Sipariş açarken müşteri adı `ad_soyad` claim'inden gelir, istekte yoktur.
-- **Okuma ve yazma ayrı:** `ISiparisOkuyucu` (izlenen nesne döner, değişiklik için) ve `ISiparisYazici`. `ListeleAsync` `AsNoTracking` kullanır; değiştireceğin nesneyi `IdIleGetirAsync` ile oku.
+- **Outbox:** servisler RabbitMQ'ya doğrudan yayınlamaz. `IOlayKutusu.Ekle` olayı kaydetmeden önce konur; aynı scoped `DbContext`'in tek `SaveChanges`'i ikisini yazar. Gönderim Worker'da (`OutboxGondericiServisi`), tekrar deneme ve idempotency `SiparisOlayIsleyicisi`'nde. İdempotency anahtarı `mesajKimligi:İşleyiciSınıfAdı`: işleyici sınıfının adını değiştirmek eski anahtarları boşa çıkarır. Api/Web `AltyapiEkle`, Worker `MesajIslemeEkle` kullanır.
+- **Okuma ve yazma ayrı:**
 - Web: durum değiştiren işlemler `POST` + anti-forgery, sonra yönlendirme (PRG). Kültür `tr-TR`.
 
 ## Sohbet asistanı
@@ -87,7 +88,7 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (82 test).
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (91 test).
 - Web controller'ı için test henüz yok.
 
 ## Git ve GitHub
@@ -132,4 +133,4 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## Bilinen sınırlar
 
-Outbox yok (kayıt sonrası RabbitMQ erişilemezse olay yayınlanmaz), idempotency yok (mesaj en az bir kez teslim edilir), listeleme sayfalama yapmaz, Web için Dockerfile/imaj yok, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
+Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, listeleme sayfalama yapmaz, Web için Dockerfile/imaj yok, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
