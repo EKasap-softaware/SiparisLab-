@@ -15,7 +15,8 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
-- MCP sunucusu (`SiparisLab.Mcp`): `siparisleri_listele` ve `siparis_ozeti` salt okunur araçları, Api'ye giriş yaparak çalışır. Claude Code için `.mcp.json`.
+- Güvenilir mesajlaşma: outbox (`outbox_mesajlari`), idempotent tüketici (`islenen_mesajlar`), işleyicide 3 deneme, RabbitMQ yayın onayı. Migration `OutboxVeIdempotency`. **Worker artık `ConnectionStrings:Siparis` ister**; Api ve Web RabbitMQ'ya bağlanmaz, olaylar ancak Worker çalışırken gider.
+- MCP sunucusu (`SiparisLab.Mcp`)
 - Proje skill'leri (`.claude/skills/yeni-ozellik`, `her-seyi-ac`) ve ders notları (`docs/ders/`).
 - Sohbet asistanında uzun süreli hafıza: `hatırla: <not>` notu MongoDB'de saklar ve sonraki sorularda modele verir; `unut` notları ve sohbet geçmişini siler. .NET MongoDB'ye `MongoDB.Driver` ile bağlanır (`ISohbetHafizasi`, `MongoSohbetHafizasi`, `HafizaliSohbetAsistani`). Web'e `Mongo:Sifre` ayarı gerekir.
 - Sohbet asistanı: Web'de giriş yapan kullanıcıya sağ altta sohbet kutusu (`POST /Sohbet/Sor`, anti-forgery korumalı, mesaj en fazla 500 karakter). `ISohbetAsistani` arayüzü Application'da, Langflow istemcisi `Infrastructure/Sohbet`'te. Sohbet geçmişi kullanıcıya göre ayrılır.

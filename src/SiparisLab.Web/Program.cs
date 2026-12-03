@@ -9,7 +9,6 @@ using SiparisLab.Infrastructure.Veritabani;
 var builder = WebApplication.CreateBuilder(args);
 
 var baglantiMetni=builder.Configuration.GetConnectionString("Siparis")??throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı.");
-var rabbitmq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqAyarlari>() ?? new RabbitMqAyarlari();
 
 
 // Add services to the container.
@@ -35,7 +34,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.SlidingExpiration = true;            // kullanıldıkça süre uzar
 });
 
-builder.Services.AltyapiEkle(baglantiMetni,rabbitmq);
+builder.Services.AltyapiEkle(baglantiMetni);
 builder.Services.UygulamaEkle();
 // Sağ alttaki sohbet kutusu: ayarlar "Langflow" ve "Mongo" bölümlerinden (sırlar git'e girmeyen dosyada).
 builder.Services.SohbetEkle(

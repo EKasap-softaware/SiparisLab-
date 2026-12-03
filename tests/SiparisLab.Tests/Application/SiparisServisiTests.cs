@@ -11,18 +11,28 @@ namespace SiparisLab.Tests.Application;
 public class SiparisServisiTests
 {
     private readonly Mock<ISiparisYazici> _yazici = new();
-    private readonly Mock<ISiparisOlayYayinlayici> _yayinlayici = new();
+    private readonly Mock<IOlayKutusu> _kutu = new();
 
     // Varsayılan: "Ali Veli" adlı müşteri giriş yapmış
     private SiparisServisi Servis(IAktifKullanici? kullanici = null)
-        => new(_yazici.Object, _yayinlayici.Object, kullanici ?? SahteKullanici.Musteri());
+        => new(_yazici.Object, _kutu.Object, kullanici ?? SahteKullanici.Musteri());
 
+    // Sıra önemli: olay önce kutuya konur, sonra tek kayıt işlemi ikisini birlikte yazar.
     [Fact]
-    public async Task Siparis_olusturulunca_kaydedilir_ve_olay_yayinlanir()
+    public async Task Olay_kutuya_siparis_kaydedilmeden_once_konur()
     {
+        var adimlar = new List<string>();
+        _kutu.Setup(k => k.Ekle(It.IsAny<SiparisOlusturuldu>())).Callback(() => adimlar.Add("kutu"));
+        _yazici
+            .Setup(y => y.EkleAsync(It.IsAny<Siparis>(), It.IsAny<CancellationToken>()))
+            .Callback(() => adimlar.Add("kayit"))
+            .Returns(Task.CompletedTask);
+
         var siparis = await Servis().SiparisOlusturAsync(100m);
+
+        Assert.Equal(["kutu", "kayit"], adimlar);
+        _kutu.Verify(k => k.Ekle(It.Is<SiparisOlusturuldu>(o => o.SiparisId == siparis.Id && o.Tutar == 100m)), Times.Once);
         _yazici.Verify(y => y.EkleAsync(siparis, It.IsAny<CancellationToken>()), Times.Once);
-        _yayinlayici.Verify(y => y.YayinlaAsync(It.Is<SiparisOlusturuldu>(o => o.SiparisId == siparis.Id && o.Tutar == 100m), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -40,21 +50,7 @@ public class SiparisServisiTests
         await Assert.ThrowsAsync<YetkiHatasi>(() => Servis(SahteKullanici.GirisYapmamis()).SiparisOlusturAsync(100m));
 
         _yazici.VerifyNoOtherCalls();
-        _yayinlayici.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task Kayit_basarisizsa_olay_yayinlanmaz()
-    {
-        _yazici
-            .Setup(y => y.EkleAsync(It.IsAny<Siparis>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("db yok"));
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Servis().SiparisOlusturAsync(100m));
-
-        _yayinlayici.Verify(
-            y => y.YayinlaAsync(It.IsAny<SiparisOlusturuldu>(), It.IsAny<CancellationToken>()),
-            Times.Never);
+        _kutu.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -63,6 +59,6 @@ public class SiparisServisiTests
         await Assert.ThrowsAsync<DomainHatasi>(() => Servis().SiparisOlusturAsync(-5m));
 
         _yazici.VerifyNoOtherCalls();
-        _yayinlayici.VerifyNoOtherCalls();
+        _kutu.VerifyNoOtherCalls();
     }
 }

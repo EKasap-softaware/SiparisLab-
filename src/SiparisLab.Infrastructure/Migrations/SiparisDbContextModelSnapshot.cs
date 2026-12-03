@@ -305,6 +305,50 @@ namespace SiparisLab.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SiparisLab.Infrastructure.Veritabani.IslenenMesaj", b =>
+                {
+                    b.Property<string>("Anahtar")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Anahtar");
+
+                    b.ToTable("islenen_mesajlar", (string)null);
+                });
+
+            modelBuilder.Entity("SiparisLab.Infrastructure.Veritabani.OutboxMesaji", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DenemeSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GonderilmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SonHata")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GonderilmeTarihi", "OlusturmaTarihi");
+
+                    b.ToTable("outbox_mesajlari", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)

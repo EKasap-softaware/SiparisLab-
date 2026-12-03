@@ -8,13 +8,13 @@ namespace SiparisLab.Application.Servisler;
 public class SiparisServisi
 {
     private readonly ISiparisYazici _yazici;
-    private readonly ISiparisOlayYayinlayici _yayinlayici;
+    private readonly IOlayKutusu _olayKutusu;
     private readonly IAktifKullanici _kullanici;
 
-    public SiparisServisi(ISiparisYazici yazici, ISiparisOlayYayinlayici yayinlayici, IAktifKullanici kullanici)
+    public SiparisServisi(ISiparisYazici yazici, IOlayKutusu olayKutusu, IAktifKullanici kullanici)
     {
         _yazici = yazici;
-        _yayinlayici = yayinlayici;
+        _olayKutusu = olayKutusu;
         _kullanici = kullanici;
     }
 
@@ -25,9 +25,10 @@ public class SiparisServisi
         var musteriId = _kullanici.GirisYapmisId();
         var siparis = new Siparis(musteriId, _kullanici.AdSoyad ?? "", tutar);
 
+        // Olay önce kutuya konur; EkleAsync'in tek SaveChanges'i siparişi ve olayı birlikte yazar.
+        // RabbitMQ kapalı olsa bile olay kaybolmaz: Worker sonra gönderir.
+        _olayKutusu.Ekle(new SiparisOlusturuldu(siparis.Id, siparis.MusteriAdi, siparis.Tutar, siparis.OlusturmaTarihi));
         await _yazici.EkleAsync(siparis, ct);
-        await _yayinlayici.YayinlaAsync(
-            new SiparisOlusturuldu(siparis.Id, siparis.MusteriAdi, siparis.Tutar, siparis.OlusturmaTarihi), ct);
 
         return siparis;
     }

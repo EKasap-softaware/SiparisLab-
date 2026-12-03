@@ -13,6 +13,8 @@ public class SiparisDbContext : IdentityDbContext<Kullanici>
     }
 
     public DbSet<Siparis> Siparisler => Set<Siparis>();
+    public DbSet<OutboxMesaji> OutboxMesajlari => Set<OutboxMesaji>();
+    public DbSet<IslenenMesaj> IslenenMesajlar => Set<IslenenMesaj>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

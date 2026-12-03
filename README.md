@@ -36,7 +36,7 @@ Kod stili kuralları (dosya kapsamlı namespace, using sırası, `_alan` adları
 
 Bağımlılık oku içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application, EF Core ve RabbitMQ'yu hiç tanımaz; arayüzleri Infrastructure uygular ve Api/Web/Worker `Program.cs` içinde bağlar (composition root). Servis kayıtları `UygulamaEkle()`, altyapı kayıtları `AltyapiEkle()` uzantı metotlarında tek yerde durur.
 
-**Sipariş oluşturma akışı:** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisServisi` -> veritabanına kaydet -> `SiparisOlusturuldu` olayını RabbitMQ'ya yaz -> Worker mesajı alır, işleyicileri çalıştırır (log, e-posta simülasyonu), işlem bitince onay (ack) verir.
+**Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisServisi` -> sipariş ve `SiparisOlusturuldu` olayı **tek veritabanı işlemiyle** yazılır (`outbox_mesajlari`) -> Worker bekleyen olayları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> mesajı alır, işleyicileri çalıştırır (log, e-posta simülasyonu; hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; olay açılınca gider.
 
 ## Çalıştırma
 
@@ -54,7 +54,7 @@ Gereksinimler: .NET 9 SDK ve Docker.
    - Api ve Worker için `dotnet user-secrets`:
      ```powershell
      dotnet user-secrets set "ConnectionStrings:Siparis" "Host=localhost;Port=5432;Database=projemdb;Username=postgres;Password=<POSTGRES_PASSWORD>" --project src/SiparisLab.Api
-     dotnet user-secrets set "RabbitMq:Sifre" "<RABBITMQ_PASSWORD>" --project src/SiparisLab.Api
+     dotnet user-secrets set "ConnectionStrings:Siparis" "Host=localhost;Port=5432;Database=projemdb;Username=postgres;Password=<POSTGRES_PASSWORD>" --project src/SiparisLab.Worker
      dotnet user-secrets set "RabbitMq:Sifre" "<RABBITMQ_PASSWORD>" --project src/SiparisLab.Worker
      ```
    - Web için `src/SiparisLab.Web/appsettings.Development.json` dosyası oluştur (git'e girmez):
@@ -64,7 +64,7 @@ Gereksinimler: .NET 9 SDK ve Docker.
        "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" }
      }
      ```
-   - Worker için `user-secrets` yerine yok sayılan `src/SiparisLab.Worker/appsettings.Local.json` dosyası da kullanılabilir: `{ "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" } }`
+   - Worker için `user-secrets` yerine yok sayılan `src/SiparisLab.Worker/appsettings.Local.json` dosyası da kullanılabilir: `{ "ConnectionStrings": { "Siparis": "..." }, "RabbitMq": { "Sifre": "<RABBITMQ_PASSWORD>" } }`. Worker veritabanına da bağlanır (outbox). RabbitMQ'ya yalnızca Worker bağlanır.
    - **Giriş için iki sır daha** (Api ve Web'in `appsettings.Development.json` dosyalarına):
      ```json
      {
@@ -269,8 +269,8 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 
 ## Bilinen sınırlar ve sonraki adımlar
 
-- **Outbox deseni yok:** sipariş veritabanına yazıldıktan sonra RabbitMQ erişilemezse olay yayınlanamaz ve tutarsızlık oluşur.
-- **Idempotency yok:** mesaj en az bir kez teslim edilir (at-least-once); aynı mesaj iki kez gelirse işleyiciler iki kez çalışır.
+- Teslim hâlâ "en az bir kez": işleyici işi yapıp "işlendi" yazamadan Worker çökerse iş bir kez daha yapılır. Birden çok Worker aynı outbox satırını gönderebilir; tekrarı idempotency karşılar.
+- Outbox ve `islenen_mesajlar` tabloları temizlenmiyor; hata kuyruğundaki mesajlar elle incelenir.
 - Listeleme sayfalama yapmaz.
 - Sohbet asistanı siparişleri yalnızca okur (en yeni 20'si ayrıntılı); Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
 - Web controller'ı için birim testi yok; Web için `Dockerfile` ve imaj iş akışı yok.
