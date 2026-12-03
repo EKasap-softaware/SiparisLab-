@@ -116,11 +116,14 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 ## CI/CD
 
 - `.github/workflows/ci.yml`: PR ve `main`'e push'ta restore, build, test.
-- `.github/workflows/docker.yml`: PR'da Api ve Worker imajlarını yalnızca derler; `main`'de `ghcr.io/<sahip>/siparislab-api|worker` olarak `latest` ve `sha-...` etiketleriyle yayınlar (`GITHUB_TOKEN`, `packages: write`).
+- `.github/workflows/docker.yml`: PR'da Api, Worker, Web ve migration imajlarını derler ve uygulama imajlarını bir kez çalıştırıp çalışma zamanı eksiği arar; `main`'de `ghcr.io/<sahip>/siparislab-api|worker|web|migration` olarak `latest` ve `sha-...` etiketleriyle yayınlar (`GITHUB_TOKEN`, `packages: write`).
 - İş akışlarında `permissions` en az yetkiyle tutulur, eylemler sürüm etiketiyle sabitlenir.
 
 ## Bilinen tuzaklar
 
+- Infrastructure `Microsoft.AspNetCore.App` istediği için Worker imajı da `aspnet` tabanlı olmalı. İmajın derlenmesi açıldığı anlamına gelmez.
+- Uygulama konteynerleri compose'da `uygulama` profilindedir; compose dosyasının tamamı yorumlandığı için o değişkenlerde `:?` kullanılmaz (altyapıyı da engellerdi).
+- `.env` içinde `$` geçen değer `$$` yazılır.
 - Konteynerin içindeki `localhost` konteynerin kendisidir; bilgisayardaki servisler için `host.docker.internal`.
 - Visual Studio'nun **Container (Dockerfile)** profili `user-secrets` ve `.env.api` kullanmaz; şifre boş kalır ve RabbitMQ `ACCESS_REFUSED` verir. Normal çalıştırma için `http` profili.
 - Bir RabbitMQ kuyruğunun ayarını (arguments, dead-letter) değiştirirsen `PRECONDITION_FAILED` alırsın: kuyruğu panelden sil, uygulama yeniden kursun.
@@ -133,4 +136,4 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## Bilinen sınırlar
 
-Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, listeleme sayfalama yapmaz, Web için Dockerfile/imaj yok, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
+Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, listeleme sayfalama yapmaz, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
