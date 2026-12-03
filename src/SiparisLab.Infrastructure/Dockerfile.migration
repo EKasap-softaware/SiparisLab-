@@ -1,0 +1,23 @@
+# Migration bundle: veritabanı şemasını güncelleyen tek çalıştırılabilir dosya.
+# Uygulama açılırken kendi kendine migration yapmaz; bu imaj bir kez çalışıp biter.
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+
+COPY .config/ .config/
+RUN dotnet tool restore
+COPY src/SiparisLab.Domain/SiparisLab.Domain.csproj src/SiparisLab.Domain/
+COPY src/SiparisLab.Application/SiparisLab.Application.csproj src/SiparisLab.Application/
+COPY src/SiparisLab.Infrastructure/SiparisLab.Infrastructure.csproj src/SiparisLab.Infrastructure/
+COPY src/SiparisLab.Api/SiparisLab.Api.csproj src/SiparisLab.Api/
+RUN dotnet restore src/SiparisLab.Api/SiparisLab.Api.csproj
+
+COPY src/ src/
+# Derleme sırasında veritabanına bağlanılmaz; buradaki değerler yalnızca Program.cs açılabilsin diye uydurmadır.
+RUN ConnectionStrings__Siparis="Host=derleme" Jwt__Anahtar="yalnizca-derleme-zamani-uydurma-deger-1234567" \
+    dotnet ef migrations bundle -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api -o /app/efbundle
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /app
+COPY --from=build /app/efbundle .
+USER $APP_UID
+ENTRYPOINT ["/bin/sh", "-c", "./efbundle --connection \"$ConnectionStrings__Siparis\""]
