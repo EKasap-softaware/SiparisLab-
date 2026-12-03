@@ -15,6 +15,8 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
+- Sayfalama: Web sipariş listesi 10'ar kayıt gösterir; Api'de isteğe bağlı `sayfa` ve `boyut` parametreleri, toplam `X-Toplam-Kayit` başlığında. Parametresiz istek eskisi gibi tümünü döner.
+- Kalite: CI'da biçim kontrolü ve kapsam raporu, gerçek PostgreSQL entegrasyon testleri, Web controller ve Langflow yedeği testleri, PR şablonu.
 - Docker: Web ve migration (EF bundle) imajları; `docker compose --profile uygulama` ile Api (8081), Web (8082) ve Worker konteynerde. CI dört imajı derler ve uygulama imajlarının açıldığını kontrol eder. LiteLLM imajı özetle sabitlendi.
 - Güvenilir mesajlaşma: outbox (`outbox_mesajlari`), idempotent tüketici (`islenen_mesajlar`), işleyicide 3 deneme, RabbitMQ yayın onayı. Migration `OutboxVeIdempotency`. **Worker artık `ConnectionStrings:Siparis` ister**; Api ve Web RabbitMQ'ya bağlanmaz, olaylar ancak Worker çalışırken gider.
 - MCP sunucusu (`SiparisLab.Mcp`)

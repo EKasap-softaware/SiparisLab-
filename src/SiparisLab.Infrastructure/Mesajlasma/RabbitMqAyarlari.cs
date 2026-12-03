@@ -1,4 +1,4 @@
-﻿namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure;
 
 public class RabbitMqAyarlari
 {

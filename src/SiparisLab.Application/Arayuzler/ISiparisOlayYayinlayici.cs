@@ -1,4 +1,4 @@
-﻿using SiparisLab.Application.Olaylar;
+using SiparisLab.Application.Olaylar;
 
 namespace SiparisLab.Application.Arayuzler;
 

@@ -1,4 +1,4 @@
-﻿namespace SiparisLab.Domain;
+namespace SiparisLab.Domain;
 
 public enum SiparisDurumu
 {

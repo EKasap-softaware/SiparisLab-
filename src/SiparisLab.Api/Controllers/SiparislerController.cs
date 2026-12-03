@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Api.Sozlesmeler;
+using SiparisLab.Application.Sayfalama;
 using SiparisLab.Application.Servisler;
 using SiparisLab.Domain;
 
@@ -33,14 +34,22 @@ public class SiparislerController : ControllerBase
         return CreatedAtAction(nameof(Getir), new { id = siparis.Id }, SiparisYaniti.Siparisten(siparis));
     }
 
-    // GET /api/siparisler?durum=Odendi
+    // GET /api/siparisler?durum=Odendi              -> tümü
+    // GET /api/siparisler?sayfa=2&boyut=20         -> yalnızca o sayfa, toplam sayı X-Toplam-Kayit başlığında
+    // Gövde iki durumda da dizi: eski istemciler (MCP sunucusu dahil) değişmeden çalışır.
     [HttpGet]
     [ProducesResponseType<List<SiparisYaniti>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Listele([FromQuery] SiparisDurumu? durum, CancellationToken ct)
+    public async Task<IActionResult> Listele(
+        [FromQuery] SiparisDurumu? durum, [FromQuery] int? sayfa, [FromQuery] int? boyut, CancellationToken ct)
     {
-        var siparisler = await _sorgu.ListeleAsync(durum, ct);
-        return Ok(siparisler.Select(SiparisYaniti.Siparisten).ToList());
+        if (sayfa is null && boyut is null)
+            return Ok((await _sorgu.ListeleAsync(durum, ct)).Select(SiparisYaniti.Siparisten).ToList());
+
+        var istek = new SayfaIstegi(sayfa ?? 1, boyut ?? SayfaIstegi.VarsayilanBoyut);
+        var sonuc = await _sorgu.SayfaGetirAsync(durum, istek, ct);
+        Response.Headers["X-Toplam-Kayit"] = sonuc.ToplamKayit.ToString();
+        return Ok(sonuc.Ogeler.Select(SiparisYaniti.Siparisten).ToList());
     }
 
     // GET /api/siparisler/{id}

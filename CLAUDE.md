@@ -88,8 +88,8 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 
 - Yeni davranış için **önce test** (kırmızı), sonra kod (yeşil). Eski testleri yeniden yazma; kural bilerek değiştiyse güncelle ve nedenini PR'a yaz.
 - Test adı Türkçe, alt çizgili, davranışı anlatır: `Olmayan_siparis_odenemez`, `EkleAsync_siparisi_veritabanina_yazar`.
-- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (91 test).
-- Web controller'ı için test henüz yok.
+- Servis testlerinde Moq ile sahte okuyucu/yazıcı; repository testlerinde EF InMemory. **InMemory `xmin` kilidini uygulamaz**; eşzamanlılık gerçek PostgreSQL'le denenmelidir. Servis testlerinde giriş yapmış kişi `SahteKullanici.Musteri()` / `.Admin()` / `.GirisYapmamis()` ile verilir. Testler Docker gerektirmez (109 test; 2'si gerçek PostgreSQL yoksa atlanır).
+- Web controller testleri `tests/SiparisLab.Tests/Web`'de (`TempData` elle verilir). `Entegrasyon/` altındaki `[PostgresGerektirir]` testleri `SIPARISLAB_TEST_DB` yoksa atlanır; CI'da geçici PostgreSQL ile koşar.
 
 ## Git ve GitHub
 
@@ -115,7 +115,7 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## CI/CD
 
-- `.github/workflows/ci.yml`: PR ve `main`'e push'ta restore, build, test.
+- `.github/workflows/ci.yml`: PR ve `main`'e push'ta restore, biçim kontrolü, build, test, kapsam raporu. Push'tan önce `dotnet format SiparisLab.sln` çalıştır.
 - `.github/workflows/docker.yml`: PR'da Api, Worker, Web ve migration imajlarını derler ve uygulama imajlarını bir kez çalıştırıp çalışma zamanı eksiği arar; `main`'de `ghcr.io/<sahip>/siparislab-api|worker|web|migration` olarak `latest` ve `sha-...` etiketleriyle yayınlar (`GITHUB_TOKEN`, `packages: write`).
 - İş akışlarında `permissions` en az yetkiyle tutulur, eylemler sürüm etiketiyle sabitlenir.
 
@@ -136,4 +136,4 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## Bilinen sınırlar
 
-Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, listeleme sayfalama yapmaz, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
+Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, sohbet özeti ve MCP listeyi sayfasız çeker, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).

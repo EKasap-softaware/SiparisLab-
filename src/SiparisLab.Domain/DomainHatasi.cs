@@ -1,9 +1,9 @@
-﻿namespace SiparisLab.Domain;
+namespace SiparisLab.Domain;
 
-public class DomainHatasi:Exception
+public class DomainHatasi : Exception
 {
-    public DomainHatasi(string mesaj):base(mesaj)
-    { 
-        
+    public DomainHatasi(string mesaj) : base(mesaj)
+    {
+
     }
 }

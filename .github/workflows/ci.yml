@@ -18,6 +18,16 @@ jobs:
     name: Build ve test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Entegrasyon testleri için iş boyunca yaşayan geçici PostgreSQL. Dışarı açık değil, veri tutmaz; bu yüzden şifresiz.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Kodu çek
         uses: actions/checkout@v4
@@ -30,11 +40,28 @@ jobs:
       - name: Paketleri indir
         run: dotnet restore SiparisLab.sln
 
+      - name: Biçim kontrolü
+        run: dotnet format SiparisLab.sln --verify-no-changes --no-restore
+
       - name: Derle
         run: dotnet build SiparisLab.sln --no-restore --configuration Release
 
       - name: Test
+        env:
+          SIPARISLAB_TEST_DB: Host=localhost;Username=postgres
         run: dotnet test SiparisLab.sln --no-build --configuration Release --logger "trx;LogFileName=test-sonuclari.trx" --collect:"XPlat Code Coverage"
+
+      - name: Kapsam raporu
+        run: |
+          dotnet tool install --tool-path ./araclar dotnet-reportgenerator-globaltool --version 5.4.4
+          ./araclar/reportgenerator "-reports:**/TestResults/**/coverage.cobertura.xml" "-targetdir:kapsam" "-reporttypes:MarkdownSummaryGithub;Html" "-classfilters:-*Migrations*"
+          cat kapsam/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Kapsam raporunu sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapsam-raporu
+          path: kapsam
 
       - name: Test sonuçlarını sakla
         if: always()

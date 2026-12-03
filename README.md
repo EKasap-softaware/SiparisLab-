@@ -175,7 +175,7 @@ Hesap uçları dışındaki bütün uçlar token ister; token yoksa ya da geçer
 | POST | `/api/hesap/giris` | Giriş (`eposta`, `sifre`), token döner | 200 `{ token, gecerlilikSonu }` / 401 |
 | GET | `/api/hesap/ben` | Token'ın sahibi (`id`, `adSoyad`, `eposta`, `roller`) | 200 / 401 |
 | POST | `/api/siparisler` | Giriş yapan kişi adına sipariş oluştur (`tutar`) | 201, geçersizse 400 |
-| GET | `/api/siparisler?durum=Yeni` | Listele (müşteri kendininkini, admin hepsini), isteğe bağlı duruma göre filtre | 200 |
+| GET | `/api/siparisler?durum=Yeni&sayfa=1&boyut=20` | Listele (müşteri kendininkini, admin hepsini). `sayfa`/`boyut` verilmezse tümü; verilirse o sayfa döner, toplam sayı `X-Toplam-Kayit` başlığında (`boyut` en fazla 100) | 200 |
 | GET | `/api/siparisler/{id}` | Tek sipariş | 200 / 404 |
 | POST | `/api/siparisler/{id}/ode` | Siparişi öde | 204 / 404 / 400 (zaten ödendi ya da iptal) |
 | POST | `/api/siparisler/{id}/iptal` | Siparişi iptal et | 204 / 404 / 400 (ödenmiş sipariş iptal edilemez) |
@@ -215,9 +215,16 @@ Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json
 
 ```powershell
 dotnet test
+dotnet format SiparisLab.sln --verify-no-changes   # CI aynı kontrolü yapar
 ```
 
-Domain kuralları, servisler (Moq ile sahte repository, yayınlayıcı ve giriş yapmış kullanıcı), sahiplik ve yetki kuralları, hata işleyiciler ve `EfSiparisRepository` (EF InMemory), JWT üretimi test edilir: 53 test. Testler Docker gerektirmez. Web controller'ı için test henüz yoktur.
+Gerçek PostgreSQL isteyen 2 entegrasyon testi, `SIPARISLAB_TEST_DB` ortam değişkeninde bir sunucu bağlantısı yoksa atlanır. Her test geçici bir veritabanı kurup yalnızca onu siler.
+
+```text
+SIPARISLAB_TEST_DB=Host=localhost;Username=...;Password=...
+```
+
+Domain kuralları, servisler (Moq ile sahte repository ve giriş yapmış kullanıcı), sahiplik ve yetki kuralları, outbox, sohbet, MCP, Web sipariş controller'ı ve Langflow yedeği test edilir: 109 test. `dotnet test` Docker gerektirmez (2 PostgreSQL testi atlanır).
 
 ## CI/CD (GitHub Actions)
 
@@ -225,7 +232,7 @@ Domain kuralları, servisler (Moq ile sahte repository, yayınlayıcı ve giriş
 
 | Dosya | Ne zaman | Ne yapar |
 | --- | --- | --- |
-| `ci.yml` | PR açılınca ve `main`'e birleşince | Restore, build ve testleri koşar |
+| `ci.yml` | PR açılınca ve `main`'e birleşince | Restore, biçim kontrolü (`dotnet format`), derleme, testler (geçici PostgreSQL ile entegrasyon testleri dahil), kapsam raporu |
 | `docker.yml` | PR açılınca ve `main`'e birleşince | Api, Worker, Web ve migration imajlarını derler, uygulama imajlarının açılabildiğini kontrol eder; `main`'de GitHub Container Registry'ye (`ghcr.io`) yayınlar (`latest` ve `sha-...` etiketleriyle) |
 
 `main` korumalıdır: değişiklik yalnızca pull request ile girer, `Build ve test` kontrolü yeşil olmalıdır ve birleştirme yöntemi squash'tır.
@@ -288,8 +295,8 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 
 - Teslim hâlâ "en az bir kez": işleyici işi yapıp "işlendi" yazamadan Worker çökerse iş bir kez daha yapılır. Birden çok Worker aynı outbox satırını gönderebilir; tekrarı idempotency karşılar.
 - Outbox ve `islenen_mesajlar` tabloları temizlenmiyor; hata kuyruğundaki mesajlar elle incelenir.
-- Listeleme sayfalama yapmaz.
+- Sohbet özeti ve MCP araçları listeyi sayfasız çeker.
 - Sohbet asistanı siparişleri yalnızca okur (en yeni 20'si ayrıntılı); Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
-- Web controller'ı için birim testi yok; Web için `Dockerfile` ve imaj iş akışı yok.
+- Web'de yalnızca sipariş controller'ının testi var; hesap ve sohbet controller'ları test edilmiyor.
 - RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.
 - Gerçek bir sunucuya otomatik dağıtım yok (imajlar yalnızca registry'ye yayınlanır).

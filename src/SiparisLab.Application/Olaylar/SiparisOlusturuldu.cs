@@ -1,4 +1,4 @@
-﻿namespace SiparisLab.Application.Olaylar;
+namespace SiparisLab.Application.Olaylar;
 
-public record  SiparisOlusturuldu(Guid SiparisId, string MusteriAdi, decimal Tutar, DateTime OlusturmaTarihi);
+public record SiparisOlusturuldu(Guid SiparisId, string MusteriAdi, decimal Tutar, DateTime OlusturmaTarihi);
 

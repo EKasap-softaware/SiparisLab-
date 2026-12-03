@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SiparisLab.Application.Sayfalama;
 using SiparisLab.Application.Servisler;
 using SiparisLab.Application.Yetki;
 using SiparisLab.Domain;
@@ -34,17 +35,17 @@ public class SiparislerController : Controller
         _silme = silme;
     }
 
-    // GET /Siparisler  veya  /Siparisler?durum=Odendi
-    public async Task<IActionResult> Index(SiparisDurumu? durum, CancellationToken ct)
+    // GET /Siparisler  veya  /Siparisler?durum=Odendi&sayfa=2
+    public async Task<IActionResult> Index(SiparisDurumu? durum, int sayfa = 1, CancellationToken ct = default)
     {
-        var siparisler = await _sorgu.ListeleAsync(durum, ct);
+        var sonuc = await _sorgu.SayfaGetirAsync(durum, new SayfaIstegi(sayfa), ct);
 
-        var model = siparisler
+        var satirlar = sonuc.Ogeler
             .Select(s => new SiparisSatiriViewModel(s.Id, s.MusteriAdi, s.Tutar, s.Durum, s.OlusturmaTarihi))
             .ToList();
 
         ViewData["SeciliDurum"] = durum;
-        return View(model);
+        return View(new Sayfa<SiparisSatiriViewModel>(satirlar, sonuc.No, sonuc.Boyut, sonuc.ToplamKayit));
     }
 
     // GET /Siparisler/Olustur → boş formu göster
@@ -65,7 +66,7 @@ public class SiparislerController : Controller
 
         try
         {
-            // 2) Use case: Domain kuralları burada çalışır, kayıt ve RabbitMQ yayını da burada olur
+            // 2) Use case: Domain kuralları burada çalışır; sipariş ve olayı (outbox) birlikte kaydedilir
             var siparis = await _olusturma.SiparisOlusturAsync(model.Tutar!.Value, ct);
 
             // 3) PRG: kaydettikten sonra yönlendir, F5 siparişi tekrar oluşturamasın

@@ -71,11 +71,11 @@ public class HafizaliSohbetAsistaniTests
         Assert.Equal("siparis ozeti", _bilgi);
     }
     [Fact]
-public async Task Buyuk_harfle_unut_da_hafizayi_siler()
-{
-    // 1) Asistan() ile "UNUT" mesajını gönder
-    await Asistan().SorAsync("UNUT", Kullanici);
-    // 2) _hafiza.Verify ile HepsiniSilAsync'in bir kez çağrıldığını doğrula
-    _hafiza.Verify(h => h.HepsiniSilAsync(Kullanici, It.IsAny<CancellationToken>()), Times.Once);
-}
+    public async Task Buyuk_harfle_unut_da_hafizayi_siler()
+    {
+        // 1) Asistan() ile "UNUT" mesajını gönder
+        await Asistan().SorAsync("UNUT", Kullanici);
+        // 2) _hafiza.Verify ile HepsiniSilAsync'in bir kez çağrıldığını doğrula
+        _hafiza.Verify(h => h.HepsiniSilAsync(Kullanici, It.IsAny<CancellationToken>()), Times.Once);
+    }
 }
