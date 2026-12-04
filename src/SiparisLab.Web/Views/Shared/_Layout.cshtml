@@ -23,6 +23,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="Siparisler" asp-action="Index">Siparişler</a>
                         </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Bildirimler" asp-action="Index">Bildirimlerim</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_GirisDurumu" />
                 </div>

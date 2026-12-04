@@ -37,7 +37,8 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AltyapiEkle(baglantiMetni);
 builder.Services.UygulamaEkle();
 // Sağ alttaki sohbet kutusu: ayarlar "Langflow" ve "Mongo" bölümlerinden (sırlar git'e girmeyen dosyada).
-builder.Services.SohbetEkle(
+builder.Services.SohbetEkle();
+builder.Services.SohbetAltyapisiEkle(
     builder.Configuration.GetSection("Langflow").Get<LangflowAyarlari>() ?? new LangflowAyarlari(),
     builder.Configuration.GetSection("Mongo").Get<MongoAyarlari>() ?? new MongoAyarlari());
 var app = builder.Build();

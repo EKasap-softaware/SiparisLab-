@@ -2,6 +2,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
+# Bütün projelerin ortak ayarları; restore'dan önce gerekli
+COPY Directory.Build.props ./
+
 # Önce yalnızca .csproj dosyaları: paketler değişmedikçe restore katmanı önbellekten gelir
 COPY src/SiparisLab.Domain/SiparisLab.Domain.csproj src/SiparisLab.Domain/
 COPY src/SiparisLab.Application/SiparisLab.Application.csproj src/SiparisLab.Application/

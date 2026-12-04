@@ -1,11 +1,10 @@
 using System.Text.Json;
 using RabbitMQ.Client;
-using SiparisLab.Application.Arayuzler;
-using SiparisLab.Application.Olaylar;
+using SiparisLab.Domain.Siparisler.Olaylar;
 
 namespace SiparisLab.Infrastructure.Mesajlasma;
 
-public class RabbitMqOlayYayinlayici : ISiparisOlayYayinlayici, IAsyncDisposable
+public class RabbitMqOlayYayinlayici : IAsyncDisposable
 {
     private readonly RabbitMqAyarlari _ayarlar;
     private readonly SemaphoreSlim _kilit = new(1, 1);// SemaphoreSlim, aynı anda yalnızca bir iş parçacığının belirli bir kod bloğunu çalıştırmasına izin verir. Bu, çoklu iş parçacıkları arasında kaynaklara erişimi senkronize etmek için kullanılır.Yani kanala 2 tani tgred aynı and akullanamaz.
@@ -16,7 +15,9 @@ public class RabbitMqOlayYayinlayici : ISiparisOlayYayinlayici, IAsyncDisposable
         _ayarlar = ayarlar;
 
     }
-    public async Task YayinlaAsync(SiparisOlusturuldu olay, string mesajKimligi, CancellationToken ct = default)
+    // mesajKimligi: aynı olay yeniden gönderilirse tüketici tanır. Dönüş, sunucu mesajı onayladıktan sonradır.
+    // virtual: testte RabbitMQ olmadan taklit edilebilsin.
+    public virtual async Task YayinlaAsync(SiparisOlusturuldu olay, string mesajKimligi, CancellationToken ct = default)
     {
         await _kilit.WaitAsync(ct);//SemaphoreSlim, aynı anda yalnızca bir iş parçacığının belirli bir kod bloğunu çalıştırmasına izin verir. Bu, çoklu iş parçacıkları arasında kaynaklara erişimi senkronize etmek için kullanılır.Yani kanala 2 tane thread aynı anda kullanamaz.
         try

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application.Yetki;
+using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Infrastructure;
 
 namespace SiparisLab.Api.Controllers;

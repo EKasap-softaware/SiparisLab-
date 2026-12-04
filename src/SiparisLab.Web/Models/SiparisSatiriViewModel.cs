@@ -1,4 +1,4 @@
-using SiparisLab.Domain;
+using SiparisLab.Domain.Siparisler;
 
 namespace SiparisLab.Web.Models;
 
