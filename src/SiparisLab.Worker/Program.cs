@@ -1,7 +1,6 @@
-using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application;
 using SiparisLab.Infrastructure;
 using SiparisLab.Worker;
-using SiparisLab.Worker.Isleyiciler;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -13,10 +12,9 @@ var baglantiMetni = builder.Configuration.GetConnectionString("Siparis")
     ?? throw new InvalidOperationException("ConnectionStrings:Siparis bulunamadı (Worker outbox için veritabanına bağlanır).");
 var rabbitMq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqAyarlari>() ?? new RabbitMqAyarlari();
 
-builder.Services.MesajIslemeEkle(baglantiMetni, rabbitMq);
-builder.Services.AddSingleton<ISiparisOlusturulduIsleyici, LogIsleyici>();
-builder.Services.AddSingleton<ISiparisOlusturulduIsleyici, EpostaIsleyici>();
-builder.Services.AddHostedService<OutboxGondericiServisi>();
-builder.Services.AddHostedService<SiparisOlayiTuketici>();
+builder.Services.MesajlasmaEkle(baglantiMetni, rabbitMq);   // veritabanı + RabbitMQ
+builder.Services.MesajIslemeEkle();                          // gelen mesajda yapılacak işler
+builder.Services.AddHostedService<OutboxWorker>();
+builder.Services.AddHostedService<BildirimWorker>();
 
 builder.Build().Run();

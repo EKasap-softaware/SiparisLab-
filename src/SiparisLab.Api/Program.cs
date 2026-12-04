@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SiparisLab.Api;
-using SiparisLab.Api.HataIsleyiciler;
+using SiparisLab.Api.Middleware;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
 using SiparisLab.Infrastructure.Veritabani;
@@ -26,9 +26,7 @@ builder.Services.AddControllers()
 
 // Tüm hatalar (400, 401, 403, 404, 409, 500) aynı ProblemDetails biçiminde döner.
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<DomainHatasiIsleyici>();
-builder.Services.AddExceptionHandler<YetkiHatasiIsleyici>();
-builder.Services.AddExceptionHandler<EszamanlilikHatasiIsleyici>();
+builder.Services.AddExceptionHandler<HataYakalayici>();
 
 // Identity'nin yalnızca çekirdeği: kullanıcı/rol tabloları ve şifre kontrolü. Cookie yok, Api token kullanır.
 // Şifre ve kilitlenme kuralları KimlikSecenekleri'nde (Web ile ortak).
@@ -58,7 +56,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = "role"                  // User.IsInRole("Admin") bu claim'e bakar
         };
     });
-// Yetkilendirme (authorization): "bu kişi bu işi yapabilir mi?" ([Authorize] ve servisteki kurallar)
+// Yetkilendirme (authorization): "bu kişi bu işi yapabilir mi?" ([Authorize] ve Application'daki kurallar)
 builder.Services.AddAuthorization();
 
 // OpenAPI: uç noktaların makinece okunur tarifi. BearerGuvenlikSemasi Scalar'a token alanı ekler.
@@ -95,3 +93,6 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 app.Run();
+
+// Entegrasyon testleri uygulamayı bu tür üzerinden ayağa kaldırır.
+public partial class Program;

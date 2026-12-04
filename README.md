@@ -9,34 +9,44 @@ Amaç: katmanlı mimari, EF Core, birim testi, mesaj kuyruğu (RabbitMQ) ve CI/C
 ## Mimari
 
 ```
+SiparisLab.sln
+Directory.Build.props        Bütün projelerin ortak ayarları
 src/
-  SiparisLab.Domain          Siparis ve iş kuralları (hiçbir şeye bağımlı değil)
-  SiparisLab.Application     Servisler ve arayüzler (ISiparisYazici, ISiparisOkuyucu, ISiparisOlayYayinlayici)
-  SiparisLab.Infrastructure  EF Core, repository, RabbitMQ gerçek kodu
-  SiparisLab.Api             REST API (JSON), hata işleyiciler, basit test ekranı (wwwroot/index.html)
-  SiparisLab.Web             MVC web arayüzü (liste, filtre, oluştur, öde, iptal)
-  SiparisLab.Worker          Kuyruğu dinleyen servis
+  SiparisLab.Domain          Saf iş kuralları, dış bağımlılık yok
+    Ortak/                   BaseEntity, IDomainOlayi, Hatalar, Roller
+    Siparisler/              Siparis (aggregate root), SiparisDurumu, Olaylar/SiparisOlusturuldu
+    Bildirimler/             Bildirim
+  SiparisLab.Application     Use case'ler
+    Interfaces/              ISiparisRepository, IUnitOfWork, IBildirimGonderici...
+    Siparisler/Komutlar/     SiparisOlustur, SiparisOde, SiparisIptalEt, SiparisSil
+    Siparisler/Sorgular/     SiparisGetir, SiparisleriListele, SiparisSayfasiGetir
+    Siparisler/Dtolar/       SiparisDto
+    Bildirimler/             OlayIsleyiciler/, Sorgular/, Dtolar/
+    Sohbet/                  SohbetServisi
+    DependencyInjection.cs
+  SiparisLab.Infrastructure  Dış dünya
+    Veritabani/              SiparisDbContext, Yapilandirmalar/, Repositories/, Migrations/
+    Bildirimler/             SiteIciBildirimGonderici
+    Mesajlasma/ Kimlik/ Sohbet/
+    DependencyInjection.cs
+  SiparisLab.Api             Controllers/, Middleware/HataYakalayici, Kimlik/ (JWT)
+  SiparisLab.Web             MVC web arayüzü
+  SiparisLab.Worker          OutboxWorker, BildirimWorker
   SiparisLab.Mcp             MCP sunucusu (yapay zekâ araçları, Api üzerinden)
 tests/
-  SiparisLab.Tests           xUnit + Moq + EF InMemory
+  SiparisLab.Domain.Tests            Domain kuralları
+  SiparisLab.Application.Tests       Handler'lar (saf unit test, Moq)
+  SiparisLab.Infrastructure.Tests    Repository, outbox, bildirim, kimlik, Langflow, MCP, Web controller
+  SiparisLab.Api.Tests               Controller'lar, token, hata cevapları (saf unit test)
+  SiparisLab.Api.IntegrationTests    HTTP uç noktaları, PostgreSQL
+  Ortak/                             Test yardımcıları
 ```
-
-Her projenin içinde dosyalar türüne göre klasördedir; namespace klasörle aynıdır (`Application/Servisler/SiparisServisi.cs` -> `SiparisLab.Application.Servisler`):
-
-| Proje | Klasörler |
-| --- | --- |
-| Application | `Arayuzler/` (okuyucu, yazıcı, olay yayınlayıcı), `Servisler/`, `Olaylar/`, `Yetki/` (`IAktifKullanici`, `Roller`, `YetkiHatasi`) |
-| Infrastructure | `Veritabani/` (DbContext, repository, EF ayarları), `Mesajlasma/` (RabbitMQ), `Kimlik/` (Identity), `Sohbet/` (Langflow istemcisi), `Migrations/` |
-| Api | `Controllers/`, `Sozlesmeler/` (istek/yanıt DTO'ları), `HataIsleyiciler/`, `Kimlik/` (JWT) |
-| Web | `Controllers/`, `Models/`, `Views/` |
-| Worker | `Isleyiciler/`, `SiparisOlayiTuketici` |
-| Tests | Test edilen projeye göre: `Domain/`, `Application/`, `Infrastructure/`, `Api/`, `Ortak/` (`SahteKullanici`) |
 
 Kod stili kuralları (dosya kapsamlı namespace, using sırası, `_alan` adları) kökteki `.editorconfig`'dedir. Kontrol: `dotnet format style --verify-no-changes`.
 
-Bağımlılık oku içe doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application, EF Core ve RabbitMQ'yu hiç tanımaz; arayüzleri Infrastructure uygular ve Api/Web/Worker `Program.cs` içinde bağlar (composition root). Servis kayıtları `UygulamaEkle()`, altyapı kayıtları `AltyapiEkle()` uzantı metotlarında tek yerde durur.
+Bağımlılık yönü içeriye doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application veritabanını ve RabbitMQ'yu bilmez; `Interfaces/` altındaki arayüzlerle konuşur, uygulamaları Infrastructure'dadır. Controller ilgili handler'ı çağırır. Kayıtlar iki `DependencyInjection.cs` dosyasındadır.
 
-**Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisServisi` -> sipariş ve `SiparisOlusturuldu` olayı **tek veritabanı işlemiyle** yazılır (`outbox_mesajlari`) -> Worker bekleyen olayları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> mesajı alır, işleyicileri çalıştırır (log, e-posta simülasyonu; hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; olay açılınca gider.
+**Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisOlusturHandler` (önce `SiparisOlusturValidator`) -> `Siparis` oluşurken `SiparisOlusturuldu` olayını üretir -> `SiparisDbContext` kaydederken olayı `outbox_mesajlari` tablosuna **aynı kayıtta** yazar -> `OutboxWorker` bekleyen mesajları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> `BildirimWorker` mesajı alır, `SiparisOnayBildirimiHandler` müşteriye site içi bildirim yazar (hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; mesaj açılınca gider. Bildirimler Web'de "Bildirimlerim" sayfasındadır.
 
 ## Çalıştırma
 
@@ -135,7 +145,7 @@ Sohbet kutusuna `hatırla: <not>` yazınca not kaydedilir; `unut` yazınca **not
 "Mongo": { "Sifre": "<MONGO_PASSWORD>" }
 ```
 
-**Sipariş bilgisi:** her soruda `SiparisliSohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
+**Sipariş bilgisi:** her soruda `SohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
 
 ## MCP sunucusu ve Claude Code
 
@@ -182,7 +192,7 @@ Hesap uçları dışındaki bütün uçlar token ister; token yoksa ya da geçer
 | DELETE | `/api/siparisler/{id}` | Siparişi sil (yalnızca admin; yalnızca ödenmiş ya da iptal edilmiş) | 204 / 404 / 400 (`Yeni` sipariş silinemez) / 403 (admin değil) |
 | GET | `/health` | Uygulama ayakta mı (token istemez) | 200 `Healthy` |
 
-Yanıtlar `SiparisYaniti` DTO'sudur (`id`, `musteriAdi`, `tutar`, `durum`, `olusturmaTarihi`); Domain nesnesi dışarı verilmez.
+Yanıtlar `SiparisDto`'dur (`id`, `musteriAdi`, `tutar`, `durum`, `olusturmaTarihi`); Domain nesnesi dışarı verilmez.
 
 Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json`) biçiminde döner:
 
@@ -203,7 +213,7 @@ Bütün hatalar standart **ProblemDetails** (RFC 9457, `application/problem+json
 
 ## Web arayüzü (MVC)
 
-`SiparisLab.Web`, Api ile **aynı servisleri** (`SiparisServisi`, `SiparisOdemeServisi`, `SiparisIptalServisi`, `SiparisSilmeServisi`, `SiparisSorguServisi`) kullanır; yalnızca JSON yerine HTML döndürür.
+`SiparisLab.Web`, Api ile **aynı handler'ları** kullanır; yalnızca JSON yerine HTML döndürür.
 
 - Kayıt, giriş ve çıkış sayfaları; menüde giriş yapan kişinin adı ve yöneticiyse "Yönetici" rozeti.
 - Sipariş listesi, duruma göre filtre, yeni sipariş formu (müşteri adı hesaptan gelir), öde ve iptal düğmeleri (yalnızca "Yeni" siparişlerde), onaylı sil düğmesi (ödenmiş ve iptal edilmiş siparişlerde, yalnızca yöneticiye görünür).
@@ -224,7 +234,7 @@ Gerçek PostgreSQL isteyen 2 entegrasyon testi, `SIPARISLAB_TEST_DB` ortam deği
 SIPARISLAB_TEST_DB=Host=localhost;Username=...;Password=...
 ```
 
-Domain kuralları, servisler (Moq ile sahte repository ve giriş yapmış kullanıcı), sahiplik ve yetki kuralları, outbox, sohbet, MCP, Web sipariş controller'ı ve Langflow yedeği test edilir: 109 test. `dotnet test` Docker gerektirmez (2 PostgreSQL testi atlanır).
+Domain kuralları ve handler'lar (saf unit test), repository (bellek içi veritabanı ve sahte giriş yapmış kullanıcı), sahiplik ve yetki kuralları, outbox, bildirim, sohbet, MCP, Web sipariş controller'ı ve Langflow yedeği test edilir: 124 test. `dotnet test` Docker gerektirmez (2 PostgreSQL testi atlanır).
 
 ## CI/CD (GitHub Actions)
 
@@ -282,13 +292,13 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 ## Tasarım kararları
 
 - **Kurallar entity'nin içinde:** `Siparis` geçersiz oluşturulamaz (constructor kontrolü), durum yalnızca `Ode()` ve `IptalEt()` ile değişir (`private set`).
-- **Okuma ve yazma arayüzleri ayrı:** `ISiparisOkuyucu` ve `ISiparisYazici`; ödeme ve iptal servisleri yeni sınıflar olarak eklendi, eski kod değişmedi.
-- **Tek iş kuralı, iki arayüz:** Api (JSON) ve Web (HTML) aynı Application servislerini çağırır; kural tekrarı yoktur.
+- **Use case başına klasör:** her komut ve sorgu kendi handler'ında; okuma (sorgu) ve yazma (komut) ayrı.
+- **Tek iş kuralı, iki yüz:** Api (JSON) ve Web (HTML) aynı Application handler'larını çağırır; kural tekrarı yoktur.
 - **Mesaj kaybolmasın:** durable kuyruk, persistent mesaj, manuel onay (`autoAck: false`), `prefetch = 1`.
 - **Zehirli mesaj sonsuz döngüye girmesin:** işlenemeyen mesaj `Nack(requeue: false)` ile reddedilir ve dead-letter ayarıyla `siparis-olaylari.hata` kuyruğuna taşınır.
 - **Eşzamanlı değişiklik:** PostgreSQL `xmin` sütunu eşzamanlılık belirteci olarak kullanılır; aynı siparişi iki istek aynı anda değiştirirse ikincisi `409` (Web'de uyarı) alır.
 - **Sırlar repoda yok:** şifreler, JWT anahtarı ve yönetici şifresi `.env`, `dotnet user-secrets` ve `appsettings.Development.json` ile verilir, hiçbiri git'e girmez. Yönetici hesabı migration'la şifresiz gelir, şifreyi açılışta `KimlikTohumlayici` verir.
-- **Kimlik Domain'in dışında:** Identity (`Kullanici`, roller, şifre) Infrastructure'dadır. Domain'deki `Siparis` yalnızca sahibinin kimliğini (`MusteriId`) tutar. Application "şu an kim giriş yapmış?" sorusunu `IAktifKullanici` arayüzüyle sorar; Web'de cevabı cookie, Api'de JWT verir. Sahiplik ve yetki kuralları bu yüzden tek yerde (servislerde) durur.
+- **Kimlik Domain'in dışında:** Identity (`Kullanici`, roller, şifre) Infrastructure'dadır. Domain'deki `Siparis` yalnızca sahibinin kimliğini (`MusteriId`) tutar. "Şu an kim giriş yapmış?" sorusunu `AktifKullanici` cevaplar; Web'de cookie, Api'de JWT doldurur. Sahiplik ve yetki kuralları Application'da durur.
 - **Cookie ve JWT birlikte:** tarayıcı için cookie (kolay, HttpOnly), Api istemcileri (ileride chatbot) için JWT (sunucu oturum tutmaz).
 
 ## Bilinen sınırlar ve sonraki adımlar

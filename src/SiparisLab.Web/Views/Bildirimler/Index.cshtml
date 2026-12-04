@@ -1,0 +1,24 @@
+@using SiparisLab.Application.Bildirimler.Dtolar
+@model List<BildirimDto>
+@{
+    ViewData["Title"] = "Bildirimlerim";
+}
+
+<h1 class="mb-3">Bildirimlerim</h1>
+
+@if (Model.Count == 0)
+{
+    <p>Henüz bildirim yok.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var b in Model)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@b.Metin</span>
+                <small class="text-muted">@b.OlusturmaTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+            </li>
+        }
+    </ul>
+}

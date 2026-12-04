@@ -1,7 +1,8 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
-using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Interfaces;
+using SiparisLab.Domain.Ortak;
 
 namespace SiparisLab.Infrastructure.Sohbet;
 
@@ -54,6 +55,7 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
             return true;
         });
 
+    // Kullanıcının hem notlarını hem sohbet geçmişini siler.
     public Task HepsiniSilAsync(string kullaniciId, CancellationToken ct = default)
         => CalistirAsync(async () =>
         {

@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using SiparisLab.Application.Arayuzler;
+using SiparisLab.Application.Interfaces;
 
 namespace SiparisLab.Infrastructure.Sohbet;
 
@@ -18,6 +18,7 @@ public class LangflowSohbetAsistani : ISohbetAsistani
     // Ek bilginin yazılacağı özel bileşenin Langflow'daki adı (langflow/siparis-asistani.json).
     private const string HafizaKutusu = "Mongo Hafiza Oku";
 
+    // bilgi: cevapta kullanılacak ek bağlam (sipariş özeti, notlar); sohbet geçmişine yazılmaz.
     public async Task<string> SorAsync(string mesaj, string oturumId, string? bilgi = null, CancellationToken ct = default)
     {
         using var istek = new HttpRequestMessage(HttpMethod.Post, $"{_ayarlar.Adres}/api/v1/run/{_ayarlar.AkisId}");

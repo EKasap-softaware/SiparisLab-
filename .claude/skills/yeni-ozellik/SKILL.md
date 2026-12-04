@@ -8,8 +8,8 @@ description: SiparisLab'e yeni bir davranış eklerken izlenen sıra (test önce
 1. `git status` ve `git log --oneline -3` ile durumu gör. `main`'den dal aç: `feat/<kisa-ascii-ad>`.
 2. Kuralın yerini seç:
    - Sipariş kuralı -> `Domain`
-   - Akış ve yetki -> `Application/Servisler` (var olan sınıfı değiştirmek yerine yeni sınıf)
-   - Dış sistem -> arayüzü `Application/Arayuzler`, gerçek kodu `Infrastructure`
+   - Akış ve yetki -> `Application`'da yeni komut ya da sorgu klasörü (`...Komutu`/`...Sorgusu` + `...Handler`), `UygulamaEkle()`'ye kaydet
+   - Dış sistem -> arayüz `Application/Interfaces`, uygulaması `Infrastructure`
 3. Testi yaz (Türkçe, alt çizgili ad), `dotnet test` ile **kırmızı** olduğunu gör.
 4. En az kodla **yeşil** yap.
 5. Uygulamayı çalıştırıp davranışı gerçekten dene. Denemediğine "çalışıyor" deme.

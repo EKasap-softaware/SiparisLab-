@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application.Arayuzler;
-using SiparisLab.Application.Servisler;
+using SiparisLab.Application.Sohbet;
+using SiparisLab.Domain.Ortak;
 using SiparisLab.Web.Models;
 
 namespace SiparisLab.Web.Controllers;
@@ -10,10 +10,10 @@ namespace SiparisLab.Web.Controllers;
 [Authorize]
 public class SohbetController : Controller
 {
-    private readonly SiparisliSohbetServisi _sohbet;
+    private readonly SohbetServisi _sohbet;
     private readonly ILogger<SohbetController> _log;
 
-    public SohbetController(SiparisliSohbetServisi sohbet, ILogger<SohbetController> log)
+    public SohbetController(SohbetServisi sohbet, ILogger<SohbetController> log)
     {
         _sohbet = sohbet;
         _log = log;

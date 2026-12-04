@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SiparisLab.Application.Arayuzler;
-using SiparisLab.Application.Olaylar;
+using SiparisLab.Domain.Siparisler.Olaylar;
 using SiparisLab.Infrastructure.Veritabani;
 
 namespace SiparisLab.Infrastructure.Mesajlasma;
@@ -11,9 +10,9 @@ public class OutboxGonderimi
     private const int GrupBoyu = 20;
 
     private readonly SiparisDbContext _db;
-    private readonly ISiparisOlayYayinlayici _yayinlayici;
+    private readonly RabbitMqOlayYayinlayici _yayinlayici;
 
-    public OutboxGonderimi(SiparisDbContext db, ISiparisOlayYayinlayici yayinlayici)
+    public OutboxGonderimi(SiparisDbContext db, RabbitMqOlayYayinlayici yayinlayici)
     {
         _db = db;
         _yayinlayici = yayinlayici;

@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\SiparisLab.Application\SiparisLab.Application.csproj" />
+    <ProjectReference Include="..\SiparisLab.Domain\SiparisLab.Domain.csproj" />
   </ItemGroup>
 
   <!-- HttpContext'e (cookie/JWT'deki kullanıcı) erişmek için ASP.NET Core paylaşılan çatısı -->
@@ -25,11 +26,5 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.*" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
 
 </Project>

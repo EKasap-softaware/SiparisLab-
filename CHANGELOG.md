@@ -12,6 +12,13 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 
 ## [Yayınlanmadı]
 
+### Eklendi
+- Site içi bildirim: sipariş açılınca Worker bildirim yazar, Web'de "Bildirimlerim" sayfasında görünür.
+
+### Değişti
+- Kod yapısı yeniden düzenlendi: katman bağımlılığı `Api/Web/Worker -> Infrastructure -> Application -> Domain` oldu; her use case kendi komut/sorgu klasöründe handler'a ayrıldı, repository ve arayüzler `Application/Interfaces`'da, sipariş olayı Domain'den üretiliyor. Testler dört projeye bölündü, `Application.Tests` ve yeni `Api.Tests` saf unit test yapıldı, Api uç nokta testleri eklendi, ortak proje ayarları `Directory.Build.props`'a taşındı. Api adresleri, yanıtları ve veritabanı şeması değişmedi.
+- Worker'daki e-posta simülasyonu kaldırıldı.
+
 Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası almamış değişiklikler buraya yazılır.
 
 ### Eklendi
