@@ -16,8 +16,8 @@ Sipariş oluşturan, ödeyen ve iptal eden .NET 9 sistemi: PostgreSQL (EF Core),
 
 | Proje | Rol |
 | --- | --- |
-| `src/SiparisLab.Domain` | `Ortak/` (`TemelVarlik`, `IDomainOlayi`, hatalar, `Roller`), `Siparisler/` (`Siparis`, `Olaylar/SiparisOlusturuldu`), `Bildirimler/`. Hiçbir şeye bağımlı değil |
-| `src/SiparisLab.Application` | `Soyutlamalar/` (arayüzler), `Siparisler/` (`Komutlar/`, `Sorgular/`, `Dtolar/`), `Bildirimler/` (`OlayIsleyiciler/`, `Sorgular/`), `Sohbet/`, `Ortak/`, `DependencyInjection.cs`. Yalnızca Domain'e bağımlı |
+| `src/SiparisLab.Domain` | `Ortak/` (`BaseEntity`, `IDomainOlayi`, hatalar, `Roller`), `Siparisler/` (`Siparis`, `Olaylar/SiparisOlusturuldu`), `Bildirimler/`. Hiçbir şeye bağımlı değil |
+| `src/SiparisLab.Application` | `Interfaces/` (arayüzler), `Siparisler/` (`Komutlar/`, `Sorgular/`, `Dtolar/`), `Bildirimler/` (`OlayIsleyiciler/`, `Sorgular/`), `Sohbet/`, `Ortak/`, `DependencyInjection.cs`. Yalnızca Domain'e bağımlı |
 | `src/SiparisLab.Infrastructure` | `Veritabani/` (`SiparisDbContext`, `Yapilandirmalar/`, `Repositories/`, `Migrations/`), `Bildirimler/`, `Mesajlasma/` (RabbitMQ, `OutboxGonderimi`), `Kimlik/` (Identity, `AktifKullanici`), `Sohbet/` (Langflow, MongoDB), `DependencyInjection.cs` |
 | `src/SiparisLab.Api` | REST API (JSON), JWT (`Kimlik/`), `Controllers/`, `Middleware/HataYakalayici`, `wwwroot/index.html` |
 | `src/SiparisLab.Web` | MVC arayüz (HTML), cookie ile giriş (`HesapController`: Kayit, Giris, Cikis), aynı handler'ları kullanır |

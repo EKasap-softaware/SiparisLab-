@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Api.Controllers;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Infrastructure;
 
 namespace SiparisLab.Api.Tests.Controllers;

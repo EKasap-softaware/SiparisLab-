@@ -1,7 +1,7 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Ortak;
 
 namespace SiparisLab.Infrastructure.Sohbet;

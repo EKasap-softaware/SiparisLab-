@@ -2,7 +2,7 @@ using SiparisLab.Domain.Ortak;
 
 namespace SiparisLab.Domain.Bildirimler;
 
-public class Bildirim : TemelVarlik
+public class Bildirim : BaseEntity
 {
     // EF Core veritabanından okurken kullanır.
     private Bildirim()

@@ -4,7 +4,7 @@ using SiparisLab.Domain.Siparisler.Olaylar;
 namespace SiparisLab.Domain.Siparisler;
 
 // Aggregate root: siparişle ilgili her değişiklik bu sınıfın metotlarından geçer.
-public class Siparis : TemelVarlik
+public class Siparis : BaseEntity
 {
     private Siparis()
     {

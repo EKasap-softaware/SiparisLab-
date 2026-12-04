@@ -1,6 +1,6 @@
 using SiparisLab.Domain.Bildirimler;
 
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 public interface IBildirimRepository
 {

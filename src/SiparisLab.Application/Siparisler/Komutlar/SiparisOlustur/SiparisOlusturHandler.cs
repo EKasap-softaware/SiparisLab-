@@ -1,5 +1,5 @@
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Siparisler.Dtolar;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Domain.Siparisler;
 
 namespace SiparisLab.Application.Siparisler.Komutlar.SiparisOlustur;

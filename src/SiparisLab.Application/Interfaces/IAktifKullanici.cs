@@ -1,6 +1,6 @@
 using SiparisLab.Domain.Siparisler;
 
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 // "Şu an isteği yapan kim, neye izni var?"
 public interface IAktifKullanici

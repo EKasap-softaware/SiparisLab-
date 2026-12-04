@@ -1,7 +1,7 @@
 namespace SiparisLab.Domain.Ortak;
 
 // Kimliği olan her varlığın ortak tabanı.
-public abstract class TemelVarlik
+public abstract class BaseEntity
 {
     private readonly List<IDomainOlayi> _olaylar = [];
 

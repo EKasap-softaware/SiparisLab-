@@ -1,5 +1,5 @@
 using SiparisLab.Application.Bildirimler.Dtolar;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 
 namespace SiparisLab.Application.Bildirimler.Sorgular.BildirimleriListele;
 

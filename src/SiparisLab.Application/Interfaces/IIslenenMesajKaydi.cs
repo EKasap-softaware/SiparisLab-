@@ -1,4 +1,4 @@
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 // Aynı mesaj ikinci kez gelirse işi tekrarlamamak için tutulan kayıt.
 public interface IIslenenMesajKaydi

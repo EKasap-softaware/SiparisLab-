@@ -1,4 +1,4 @@
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 
 namespace SiparisLab.Application.Siparisler.Komutlar.SiparisOde;
 

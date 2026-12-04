@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Bildirimler;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
@@ -37,7 +37,7 @@ public class SiparisDbContext : IdentityDbContext<Kullanici>, IUnitOfWork
     // Mesaj hemen gönderilmez: RabbitMQ kapalı olsa bile kaybolmaz, Worker sonra gönderir.
     private void OlaylariOutboxaYaz()
     {
-        var varliklar = ChangeTracker.Entries<TemelVarlik>().Select(e => e.Entity).ToList();
+        var varliklar = ChangeTracker.Entries<BaseEntity>().Select(e => e.Entity).ToList();
         foreach (var varlik in varliklar)
         {
             foreach (var olay in varlik.Olaylar.OfType<SiparisOlusturuldu>())

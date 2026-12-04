@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
 

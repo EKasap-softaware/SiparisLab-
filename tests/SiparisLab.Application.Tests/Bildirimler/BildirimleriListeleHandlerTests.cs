@@ -1,5 +1,5 @@
 using SiparisLab.Application.Bildirimler.Sorgular.BildirimleriListele;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Tests.Ortak;
 using SiparisLab.Domain.Bildirimler;
 

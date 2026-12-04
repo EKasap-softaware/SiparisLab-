@@ -1,6 +1,6 @@
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Siparisler.Sorgular.SiparisleriListele;
 using SiparisLab.Application.Sohbet;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Application.Tests.Ortak;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;

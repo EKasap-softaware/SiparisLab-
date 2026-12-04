@@ -1,5 +1,5 @@
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Siparisler.Komutlar.SiparisSil;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Application.Tests.Ortak;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;

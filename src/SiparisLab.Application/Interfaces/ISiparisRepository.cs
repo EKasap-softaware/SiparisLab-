@@ -1,7 +1,7 @@
 using SiparisLab.Application.Ortak;
 using SiparisLab.Domain.Siparisler;
 
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 // Sipariş kayıtlarına erişim. musteriId null ise bütün müşterilerin siparişleri.
 public interface ISiparisRepository

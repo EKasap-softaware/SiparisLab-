@@ -1,4 +1,4 @@
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 // Yapılan değişiklikleri tek seferde kaydeder: ya hepsi ya hiçbiri.
 public interface IUnitOfWork

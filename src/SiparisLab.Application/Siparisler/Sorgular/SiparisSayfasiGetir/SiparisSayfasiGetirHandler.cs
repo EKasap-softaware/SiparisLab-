@@ -1,6 +1,6 @@
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
 using SiparisLab.Application.Siparisler.Dtolar;
-using SiparisLab.Application.Soyutlamalar;
 
 namespace SiparisLab.Application.Siparisler.Sorgular.SiparisSayfasiGetir;
 

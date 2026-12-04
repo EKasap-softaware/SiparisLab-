@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Infrastructure.Bildirimler;
 using SiparisLab.Infrastructure.Mesajlasma;
 using SiparisLab.Infrastructure.Sohbet;

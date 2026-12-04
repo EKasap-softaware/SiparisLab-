@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Api.Controllers;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
 using SiparisLab.Application.Siparisler.Dtolar;
 using SiparisLab.Application.Siparisler.Komutlar.SiparisIptalEt;
@@ -10,7 +11,6 @@ using SiparisLab.Application.Siparisler.Komutlar.SiparisSil;
 using SiparisLab.Application.Siparisler.Sorgular.SiparisGetir;
 using SiparisLab.Application.Siparisler.Sorgular.SiparisleriListele;
 using SiparisLab.Application.Siparisler.Sorgular.SiparisSayfasiGetir;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
 

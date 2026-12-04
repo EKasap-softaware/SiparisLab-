@@ -13,11 +13,11 @@ SiparisLab.sln
 Directory.Build.props        Bütün projelerin ortak ayarları
 src/
   SiparisLab.Domain          Saf iş kuralları, dış bağımlılık yok
-    Ortak/                   TemelVarlik, IDomainOlayi, Hatalar, Roller
+    Ortak/                   BaseEntity, IDomainOlayi, Hatalar, Roller
     Siparisler/              Siparis (aggregate root), SiparisDurumu, Olaylar/SiparisOlusturuldu
     Bildirimler/             Bildirim
   SiparisLab.Application     Use case'ler
-    Soyutlamalar/            ISiparisRepository, IUnitOfWork, IBildirimGonderici...
+    Interfaces/              ISiparisRepository, IUnitOfWork, IBildirimGonderici...
     Siparisler/Komutlar/     SiparisOlustur, SiparisOde, SiparisIptalEt, SiparisSil
     Siparisler/Sorgular/     SiparisGetir, SiparisleriListele, SiparisSayfasiGetir
     Siparisler/Dtolar/       SiparisDto
@@ -44,7 +44,7 @@ tests/
 
 Kod stili kuralları (dosya kapsamlı namespace, using sırası, `_alan` adları) kökteki `.editorconfig`'dedir. Kontrol: `dotnet format style --verify-no-changes`.
 
-Bağımlılık yönü içeriye doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application veritabanını ve RabbitMQ'yu bilmez; `Soyutlamalar/` altındaki arayüzlerle konuşur, uygulamaları Infrastructure'dadır. Controller ilgili handler'ı çağırır. Kayıtlar iki `DependencyInjection.cs` dosyasındadır.
+Bağımlılık yönü içeriye doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application veritabanını ve RabbitMQ'yu bilmez; `Interfaces/` altındaki arayüzlerle konuşur, uygulamaları Infrastructure'dadır. Controller ilgili handler'ı çağırır. Kayıtlar iki `DependencyInjection.cs` dosyasındadır.
 
 **Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisOlusturHandler` (önce `SiparisOlusturValidator`) -> `Siparis` oluşurken `SiparisOlusturuldu` olayını üretir -> `SiparisDbContext` kaydederken olayı `outbox_mesajlari` tablosuna **aynı kayıtta** yazar -> `OutboxWorker` bekleyen mesajları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> `BildirimWorker` mesajı alır, `SiparisOnayBildirimiHandler` müşteriye site içi bildirim yazar (hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; mesaj açılınca gider. Bildirimler Web'de "Bildirimlerim" sayfasındadır.
 

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Bildirimler;
 using SiparisLab.Infrastructure.Veritabani;
 

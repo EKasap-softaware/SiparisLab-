@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Domain.Bildirimler;
 using SiparisLab.Domain.Siparisler.Olaylar;
 

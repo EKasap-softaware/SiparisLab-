@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SiparisLab.Application.Bildirimler.OlayIsleyiciler;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Application.Tests.Ortak;
 using SiparisLab.Domain.Bildirimler;
 using SiparisLab.Domain.Siparisler.Olaylar;

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Domain.Siparisler;
 
 namespace SiparisLab.Infrastructure.Veritabani.Repositories;

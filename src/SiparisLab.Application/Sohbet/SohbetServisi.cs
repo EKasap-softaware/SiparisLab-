@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Siparisler.Dtolar;
 using SiparisLab.Application.Siparisler.Sorgular.SiparisleriListele;
-using SiparisLab.Application.Soyutlamalar;
 using SiparisLab.Domain.Siparisler;
 
 namespace SiparisLab.Application.Sohbet;

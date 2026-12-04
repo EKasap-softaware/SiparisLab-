@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 
 namespace SiparisLab.Infrastructure.Sohbet;
 

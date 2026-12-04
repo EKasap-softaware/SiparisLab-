@@ -1,4 +1,4 @@
-using SiparisLab.Application.Soyutlamalar;
+using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
 

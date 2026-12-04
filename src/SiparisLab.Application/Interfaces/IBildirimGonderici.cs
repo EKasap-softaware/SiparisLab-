@@ -1,6 +1,6 @@
 using SiparisLab.Domain.Bildirimler;
 
-namespace SiparisLab.Application.Soyutlamalar;
+namespace SiparisLab.Application.Interfaces;
 
 // Bildirimi kullanıcıya ulaştırır. Şu an tek uygulaması site içi bildirim (veritabanı).
 public interface IBildirimGonderici
