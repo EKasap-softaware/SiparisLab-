@@ -2,21 +2,26 @@ using SiparisLab.Infrastructure.Mesajlasma;
 
 namespace SiparisLab.Worker;
 
-// Outbox'ı düzenli aralıkla boşaltır.
+// Outbox'ı düzenli aralıkla boşaltır (yayıncı tarafı). Worker uygulaması açıkken arka planda sürekli çalışır.
 // OutboxGonderimi ile birlikte çalışır: o, veritabanındaki bekleyen mesajları alır ve gönderir.
 public class OutboxWorker : BackgroundService
 {
+    // Kaç saniyede bir outbox kontrol edilsin.
     private static readonly TimeSpan Aralik = TimeSpan.FromSeconds(2);
 
     private readonly IServiceScopeFactory _kapsamlar;
     private readonly ILogger<OutboxWorker> _log;
 
+    // kapsamlar: her turda yeni bir "kapsam" açmak için (DbContext kapsamlıdır, uzun ömürlü kullanılamaz).
+    // log: bilgi ve hata kayıtları.
     public OutboxWorker(IServiceScopeFactory kapsamlar, ILogger<OutboxWorker> log)
     {
         _kapsamlar = kapsamlar;
         _log = log;
     }
 
+    // BackgroundService'in giriş noktası: uygulama açılınca başlar, kapanana kadar döner.
+    // durdur: uygulama kapanırken iptal edilir, döngü o zaman biter.
     protected override async Task ExecuteAsync(CancellationToken durdur)
     {
         using var zamanlayici = new PeriodicTimer(Aralik);

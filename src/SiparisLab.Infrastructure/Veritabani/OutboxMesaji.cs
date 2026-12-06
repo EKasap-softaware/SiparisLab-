@@ -14,6 +14,8 @@ public class OutboxMesaji
     public int DenemeSayisi { get; set; }
     public string? SonHata { get; set; }
 
+    // Bir domain olayından outbox satırı üretir. olay: sipariş oluşturuldu, izin sonuçlandı gibi olay nesnesi.
+    // Tur olayın sınıf adı, Icerik olayın JSON hâli olur; gönderim zamanı alanları sonra doldurulur.
     public static OutboxMesaji Olustur(IDomainOlayi olay) => new()
     {
         Id = Guid.NewGuid(),
