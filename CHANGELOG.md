@@ -13,6 +13,7 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 ## [Yayınlanmadı]
 
 ### Eklendi
+- LiteLLM yönetim paneli (`/ui`) için ayrı `litellm` veritabanı; Langflow, LiteLLM'e master key yerine `.env`'deki `LITELLM_VIRTUAL_KEY` sanal anahtarıyla bağlanır.
 - Panel: ana sayfada sipariş, ciro, bekleyen izin, personel kartları, 6 aylık ciro grafiği ve son siparişler (`OzetService`).
 - Denetim kaydı: siparis, personel, departman ve izin değişiklikleri (kim, ne zaman, neyi) `SiparisDbContext` tarafından otomatik `denetim_kayitlari` tablosuna yazılır; yönetici `/Denetim` sayfasından okur (migration `DenetimKaydi`).
 - Sohbet hafızası otomatik oldu; "Hafızam" panelinde notlar listelenir, tek tek ya da hepsi silinir.

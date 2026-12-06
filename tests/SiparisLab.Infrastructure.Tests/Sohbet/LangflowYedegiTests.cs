@@ -30,7 +30,9 @@ public class LangflowYedegiTests
                     continue;
                 var gizli = alan.Name is "api_key" or "sifre"
                     || (alan.Value.TryGetProperty("password", out var p) && p.ValueKind == JsonValueKind.True);
-                if (gizli && alan.Value.TryGetProperty("value", out var v)
+                // load_from_db: değer bir sır değil, Langflow genel değişkeninin adı (ör. LITELLM_VIRTUAL_KEY).
+                var degiskenAdi = alan.Value.TryGetProperty("load_from_db", out var d) && d.ValueKind == JsonValueKind.True;
+                if (gizli && !degiskenAdi && alan.Value.TryGetProperty("value", out var v)
                     && v.ValueKind == JsonValueKind.String && v.GetString() != "")
                     dolu.Add(alan.Name);   // değer değil yalnızca alan adı: sır test çıktısına düşmesin
             }
