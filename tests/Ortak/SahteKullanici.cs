@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using SiparisLab.Domain.Ortak;
-using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Tests.Ortak;
 

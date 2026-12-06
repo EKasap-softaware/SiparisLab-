@@ -13,9 +13,15 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 ## [Yayınlanmadı]
 
 ### Eklendi
+- Panel: ana sayfada sipariş, ciro, bekleyen izin, personel kartları, 6 aylık ciro grafiği ve son siparişler (`OzetService`).
+- Denetim kaydı: siparis, personel, departman ve izin değişiklikleri (kim, ne zaman, neyi) `SiparisDbContext` tarafından otomatik `denetim_kayitlari` tablosuna yazılır; yönetici `/Denetim` sayfasından okur (migration `DenetimKaydi`).
+- Sohbet hafızası otomatik oldu; "Hafızam" panelinde notlar listelenir, tek tek ya da hepsi silinir.
+- Testlerin hepsi saf unit test oldu: `Api.IntegrationTests`, bellek içi veritabanı ve PostgreSQL testleri kaldırıldı.
+- Şirket yönetimi: departman ve personel kayıtları, personelin izin talebi, yöneticinin onayı ya da reddi; sonuç personele site içi bildirim olarak gider. Yeni `Personel` rolü (hesabı yönetici açar). Web'de "Departmanlar", "Personel", "İzin talepleri" / "İzinlerim" sayfaları; Api'de `/api/departmanlar`, `/api/personeller`, `/api/izinler`. Migration `PersonelYonetimi` (`dotnet ef database update` gerekir; Api, Web ve Worker birlikte güncellenmeli).
 - Site içi bildirim: sipariş açılınca Worker bildirim yazar, Web'de "Bildirimlerim" sayfasında görünür.
 
 ### Değişti
+- Application katmanı sadeleşti: komut/sorgu ve handler klasörleri yerine konu başına tek servis (`SiparisService`, `DepartmanService`, `PersonelService`, `IzinService`, `BildirimService`, `OlayBildirimService`); yol `Controller -> Service -> Repository`. Yetki kuralı servislere taşındı, `Kimlik` ad alanı klasörle eşitlendi, kullanılmayan paket kaldırıldı, Web ve MCP testleri kendi projelerine ayrıldı. Api adresleri ve yanıtları değişmedi. `bildirimler.MusteriId` sütunu `AliciId` oldu (migration `BildirimAliciId`, `dotnet ef database update` gerekir).
 - Kod yapısı yeniden düzenlendi: katman bağımlılığı `Api/Web/Worker -> Infrastructure -> Application -> Domain` oldu; her use case kendi komut/sorgu klasöründe handler'a ayrıldı, repository ve arayüzler `Application/Interfaces`'da, sipariş olayı Domain'den üretiliyor. Testler dört projeye bölündü, `Application.Tests` ve yeni `Api.Tests` saf unit test yapıldı, Api uç nokta testleri eklendi, ortak proje ayarları `Directory.Build.props`'a taşındı. Api adresleri, yanıtları ve veritabanı şeması değişmedi.
 - Worker'daki e-posta simülasyonu kaldırıldı.
 
@@ -23,12 +29,11 @@ Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası 
 
 ### Eklendi
 - Sayfalama: Web sipariş listesi 10'ar kayıt gösterir; Api'de isteğe bağlı `sayfa` ve `boyut` parametreleri, toplam `X-Toplam-Kayit` başlığında. Parametresiz istek eskisi gibi tümünü döner.
-- Kalite: CI'da biçim kontrolü ve kapsam raporu, gerçek PostgreSQL entegrasyon testleri, Web controller ve Langflow yedeği testleri, PR şablonu.
+- Kalite: CI'da biçim kontrolü, gerçek PostgreSQL entegrasyon testleri, Web controller ve Langflow yedeği testleri, PR şablonu.
 - Docker: Web ve migration (EF bundle) imajları; `docker compose --profile uygulama` ile Api (8081), Web (8082) ve Worker konteynerde. CI dört imajı derler ve uygulama imajlarının açıldığını kontrol eder. LiteLLM imajı özetle sabitlendi.
 - Güvenilir mesajlaşma: outbox (`outbox_mesajlari`), idempotent tüketici (`islenen_mesajlar`), işleyicide 3 deneme, RabbitMQ yayın onayı. Migration `OutboxVeIdempotency`. **Worker artık `ConnectionStrings:Siparis` ister**; Api ve Web RabbitMQ'ya bağlanmaz, olaylar ancak Worker çalışırken gider.
-- MCP sunucusu (`SiparisLab.Mcp`)
 - Proje skill'leri (`.claude/skills/yeni-ozellik`, `her-seyi-ac`) ve ders notları (`docs/ders/`).
-- Sohbet asistanında uzun süreli hafıza: `hatırla: <not>` notu MongoDB'de saklar ve sonraki sorularda modele verir; `unut` notları ve sohbet geçmişini siler. .NET MongoDB'ye `MongoDB.Driver` ile bağlanır (`ISohbetHafizasi`, `MongoSohbetHafizasi`, `HafizaliSohbetAsistani`). Web'e `Mongo:Sifre` ayarı gerekir.
+- Sohbet asistanında uzun süreli hafıza: notlar otomatik çıkarılır, MongoDB'de saklanır ve sonraki sorularda modele verilir; "Hafızam" paneli notları gösterir ve siler. .NET MongoDB'ye `MongoDB.Driver` ile bağlanır (`ISohbetHafizasi`, `MongoSohbetHafizasi`, `HafizaliSohbetAsistani`). Web'e `Mongo:Sifre` ayarı gerekir.
 - Sohbet asistanı: Web'de giriş yapan kullanıcıya sağ altta sohbet kutusu (`POST /Sohbet/Sor`, anti-forgery korumalı, mesaj en fazla 500 karakter). `ISohbetAsistani` arayüzü Application'da, Langflow istemcisi `Infrastructure/Sohbet`'te. Sohbet geçmişi kullanıcıya göre ayrılır.
 - Sohbet asistanı siparişleri biliyor: soran kişinin siparişlerinden adet/toplam özeti ve en yeni 20 sipariş her soruyla akışa gönderilir (müşteri yalnızca kendininkini, yönetici hepsini). Özet sohbet geçmişine yazılmaz. Akıştaki "Mongo Hafiza Oku" bileşenine "Ek Bilgi" alanı eklendi; eski akış yedekten yeniden içe aktarılmalı.
 - Langflow akışının şifresiz yedeği: `langflow/siparis-asistani.json` (özel Mongo hafıza bileşenlerinin kodu dahil).
@@ -41,6 +46,9 @@ Bir sonraki sürüme girecek, `main`'e birleşmiş ama henüz sürüm numarası 
 - Tohum verisi: ilk kurulumda `admin@siparislab.local` yönetici hesabı gelir. Şifresi git'te değil, açılışta `Admin:Sifre` ayarından verilir.
 - Migration `KimlikVeSahiplik`: var olan siparişler yönetici hesabına atanır.
 - Yetki hatası (`YetkiHatasi`): Api'de 403 ProblemDetails, Web'de liste üstünde mesaj.
+
+### Kaldırıldı
+- MCP sunucusu (`SiparisLab.Mcp`, `SiparisLab.Mcp.Tests`, `.mcp.json`): uygulamanın ihtiyacı yoktu, yalnızca Claude Code'a iki salt okunur araç sunuyordu. Hazır MCP sunucuları doğrudan Claude Code'a bağlanabilir.
 
 ### Düzeltildi
 - Worker Docker imajı hiç açılmıyordu ("You must install or update .NET"): çalışma imajı `aspnet:9.0` oldu.

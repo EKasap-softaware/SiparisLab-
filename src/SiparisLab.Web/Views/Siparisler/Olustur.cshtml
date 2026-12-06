@@ -1,4 +1,4 @@
-﻿@model SiparisOlusturViewModel
+@model SiparisOlusturViewModel
 @{
     ViewData["Title"] = "Yeni sipariş";
 }
@@ -11,7 +11,7 @@
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     @* Müşteri alanı yok: sipariş giriş yapan kişi adına açılır *@
-    <p class="text-muted">Sipariş <strong>@User.FindFirst(SiparisLab.Infrastructure.KimlikClaimTurleri.AdSoyad)?.Value</strong> adına oluşturulacak.</p>
+    <p class="text-muted">Sipariş <strong>@User.FindFirst(SiparisLab.Infrastructure.Kimlik.KimlikClaimTurleri.AdSoyad)?.Value</strong> adına oluşturulacak.</p>
 
     <div class="mb-3">
         <label asp-for="Tutar" class="form-label"></label>

@@ -1,0 +1,9 @@
+@* TempData: yönlendirmeden önce yazılan mesaj bir kez gösterilir *@
+@if (TempData["Mesaj"] is string mesaj)
+{
+    <div class="alert alert-success">@mesaj</div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger">@hata</div>
+}

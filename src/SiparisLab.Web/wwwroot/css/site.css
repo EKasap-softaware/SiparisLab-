@@ -33,8 +33,19 @@ body {
 /* Sağ alttaki sohbet kutusu */
 #sohbet { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
 #sohbet-pencere { width: min(22rem, calc(100vw - 2rem)); }
-#sohbet-pencere[hidden] { display: none; }
+#sohbet-pencere[hidden], #sohbet-mesajlar[hidden], #sohbet-form[hidden], #sohbet-hafiza[hidden] { display: none !important; }
 #sohbet-mesajlar { height: 20rem; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; }
 .sohbet-balon { max-width: 85%; padding: .5rem .75rem; border-radius: .75rem; white-space: pre-wrap; }
 .sohbet-ben { align-self: flex-end; background: #0d6efd; color: #fff; }
 .sohbet-bot { align-self: flex-start; background: #e9ecef; color: #212529; }
+
+/* Panel (ana sayfa) */
+.ozet-kart { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: transform .1s; }
+.ozet-kart:hover { transform: translateY(-2px); }
+.ozet-etiket { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+.ozet-sayi { font-size: 2rem; font-weight: 600; line-height: 1.2; color: #212529; }
+.grafik { display: flex; align-items: flex-end; gap: .75rem; height: 14rem; padding-top: 1rem; }
+.grafik-sutun { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
+.grafik-cubuk { background: #0d6efd; border-radius: .25rem .25rem 0 0; min-height: 2px; }
+.grafik-deger { font-size: .75rem; color: #6c757d; min-height: 1rem; }
+.grafik-ay { font-size: .8rem; margin-top: .25rem; }

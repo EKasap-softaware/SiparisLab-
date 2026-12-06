@@ -1,0 +1,32 @@
+@model IzinTalebiViewModel
+@{
+    ViewData["Title"] = "İzin iste";
+}
+
+<h1>İzin iste</h1>
+
+<form asp-action="Olustur" method="post" class="col-md-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Baslangic" class="form-label"></label>
+        <input asp-for="Baslangic" class="form-control" />
+        <span asp-validation-for="Baslangic" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Bitis" class="form-label"></label>
+        <input asp-for="Bitis" class="form-control" />
+        <span asp-validation-for="Bitis" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Aciklama" class="form-label"></label>
+        <textarea asp-for="Aciklama" class="form-control" maxlength="500"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Gönder</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

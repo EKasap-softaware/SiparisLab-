@@ -5,7 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.*" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="Moq" Version="4.21.0" />
     <PackageReference Include="coverlet.collector" Version="6.0.2" />
@@ -30,8 +29,6 @@
     <ProjectReference Include="..\..\src\SiparisLab.Application\SiparisLab.Application.csproj" />
     <ProjectReference Include="..\..\src\SiparisLab.Domain\SiparisLab.Domain.csproj" />
     <ProjectReference Include="..\..\src\SiparisLab.Infrastructure\SiparisLab.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\SiparisLab.Mcp\SiparisLab.Mcp.csproj" />
-    <ProjectReference Include="..\..\src\SiparisLab.Web\SiparisLab.Web.csproj" />
   </ItemGroup>
 
 </Project>

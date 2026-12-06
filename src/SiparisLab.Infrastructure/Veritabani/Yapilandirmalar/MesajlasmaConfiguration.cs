@@ -9,6 +9,7 @@ public class OutboxMesajiConfiguration : IEntityTypeConfiguration<OutboxMesaji>
     {
         builder.ToTable("outbox_mesajlari");
         builder.HasKey(m => m.Id);
+        builder.Property(m => m.Tur).HasMaxLength(100);
         builder.Property(m => m.Icerik).IsRequired();
         builder.Property(m => m.SonHata).HasMaxLength(500);
         // Gönderici sürekli "gönderilmemiş olanlar, eskiden yeniye" diye sorar.

@@ -2,44 +2,30 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SiparisLab.Application.Ortak;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisIptalEt;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisOde;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisOlustur;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisSil;
-using SiparisLab.Application.Siparisler.Sorgular.SiparisSayfasiGetir;
+using SiparisLab.Application.Siparisler;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
 using SiparisLab.Web.Models;
 
 namespace SiparisLab.Web.Controllers;
 
-// MVC controller: Api ile AYNI handler'ları kullanır, yalnızca JSON yerine HTML döndürür.
+// MVC controller: Api ile AYNI servisi kullanır, yalnızca JSON yerine HTML döndürür.
 // [Authorize]: giriş yapmamış kişi bu controller'ın hiçbir sayfasına giremez, /Hesap/Giris'e yönlendirilir.
 // Kimin hangi siparişi görebileceği ise Application'da (müşteri kendininkini, admin hepsini).
 [Authorize]
 public class SiparislerController : Controller
 {
-    private readonly SiparisSayfasiGetirHandler _sayfaGetir;
-    private readonly SiparisOlusturHandler _olustur;
-    private readonly SiparisOdeHandler _ode;
-    private readonly SiparisIptalEtHandler _iptalEt;
-    private readonly SiparisSilHandler _sil;
+    private readonly SiparisService _siparisler;
 
-    public SiparislerController(
-        SiparisSayfasiGetirHandler sayfaGetir, SiparisOlusturHandler olustur,
-        SiparisOdeHandler ode, SiparisIptalEtHandler iptalEt, SiparisSilHandler sil)
+    public SiparislerController(SiparisService siparisler)
     {
-        _sayfaGetir = sayfaGetir;
-        _olustur = olustur;
-        _ode = ode;
-        _iptalEt = iptalEt;
-        _sil = sil;
+        _siparisler = siparisler;
     }
 
     // GET /Siparisler  veya  /Siparisler?durum=Odendi&sayfa=2
     public async Task<IActionResult> Index(SiparisDurumu? durum, int sayfa = 1, CancellationToken ct = default)
     {
-        var sonuc = await _sayfaGetir.IsleAsync(new SiparisSayfasiGetirSorgusu(durum, new SayfaIstegi(sayfa)), ct);
+        var sonuc = await _siparisler.SayfaGetirAsync(durum, new SayfaIstegi(sayfa), ct);
 
         var satirlar = sonuc.Ogeler
             .Select(s => new SiparisSatiriViewModel(s.Id, s.MusteriAdi, s.Tutar, s.Durum, s.OlusturmaTarihi))
@@ -68,7 +54,7 @@ public class SiparislerController : Controller
         try
         {
             // 2) Use case: Domain kuralları burada çalışır; sipariş ve olayı (outbox) birlikte kaydedilir
-            var siparis = await _olustur.IsleAsync(new SiparisOlusturKomutu(model.Tutar!.Value), ct);
+            var siparis = await _siparisler.OlusturAsync(new SiparisOlusturIstegi(model.Tutar!.Value), ct);
 
             // 3) PRG: kaydettikten sonra yönlendir, F5 siparişi tekrar oluşturamasın
             TempData["Mesaj"] = $"{siparis.MusteriAdi} için sipariş oluşturuldu.";
@@ -86,19 +72,19 @@ public class SiparislerController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Ode(Guid id, SiparisDurumu? durum, CancellationToken ct)
-        => DurumDegistirAsync(() => _ode.IsleAsync(new SiparisOdeKomutu(id), ct), "Sipariş ödendi.", durum);
+        => DurumDegistirAsync(() => _siparisler.OdeAsync(id, ct), "Sipariş ödendi.", durum);
 
     // POST /Siparisler/IptalEt/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> IptalEt(Guid id, SiparisDurumu? durum, CancellationToken ct)
-        => DurumDegistirAsync(() => _iptalEt.IsleAsync(new SiparisIptalEtKomutu(id), ct), "Sipariş iptal edildi.", durum);
+        => DurumDegistirAsync(() => _siparisler.IptalEtAsync(id, ct), "Sipariş iptal edildi.", durum);
 
     // POST /Siparisler/Sil/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Sil(Guid id, SiparisDurumu? durum, CancellationToken ct)
-        => DurumDegistirAsync(() => _sil.IsleAsync(new SiparisSilKomutu(id), ct), "Sipariş silindi.", durum);
+        => DurumDegistirAsync(() => _siparisler.SilAsync(id, ct), "Sipariş silindi.", durum);
 
     // Öde ve İptal'in ortak kısmı: işlemi çalıştır, sonucu TempData'ya yaz, listeye geri dön.
     // Api'de bu işi HataYakalayici (400, 403, 409) yapar.

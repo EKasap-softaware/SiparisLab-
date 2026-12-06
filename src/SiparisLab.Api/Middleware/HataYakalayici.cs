@@ -24,7 +24,7 @@ public class HataYakalayici : IExceptionHandler
             YetkiHatasi hata => (StatusCodes.Status403Forbidden, "Yetki yok", hata.Message),
             // EF, xmin değiştiyse ikinci kaydı reddeder.
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Eşzamanlılık çakışması",
-                "Sipariş başka bir işlem tarafından değiştirildi. Tekrar dene."),
+                "Kayıt başka bir işlem tarafından değiştirildi. Tekrar dene."),
             _ => null   // bilinmeyen hata: 500
         };
 

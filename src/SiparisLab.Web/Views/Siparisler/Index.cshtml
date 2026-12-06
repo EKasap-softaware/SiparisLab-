@@ -66,7 +66,7 @@ else
                         }
                         else if (User.IsInRole(Roller.Admin))
                         {
-                            @* Ödenmiş ve iptal edilmiş sipariş silinebilir (kural Domain'de: SilinmeyiDogrula), yalnızca yönetici (kural SiparisSilHandler'da).
+                            @* Ödenmiş ve iptal edilmiş sipariş silinebilir (kural Domain'de: SilinmeyiDogrula), yalnızca yönetici (kural SiparisService'da).
                                Düğmeyi gizlemek kolaylık; asıl koruma serviste, form elle gönderilse de reddedilir. Silme geri alınamaz, o yüzden onay. *@
                             <form asp-action="Sil" asp-route-id="@s.Id" method="post" class="d-inline"
                                   onsubmit="return confirm('Sipariş kalıcı olarak silinsin mi?');">

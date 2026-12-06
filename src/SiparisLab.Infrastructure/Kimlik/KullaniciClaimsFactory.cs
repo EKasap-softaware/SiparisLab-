@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Web'de giriş yapılınca Identity cookie'ye id, e-posta ve rolleri yazar.
 // Biz "ad_soyad"ı da ekliyoruz: sipariş açarken müşteri adı her istekte veritabanına gitmeden buradan okunur.

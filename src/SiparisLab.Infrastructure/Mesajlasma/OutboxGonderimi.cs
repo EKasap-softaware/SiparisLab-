@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SiparisLab.Domain.Siparisler.Olaylar;
 using SiparisLab.Infrastructure.Veritabani;
 
 namespace SiparisLab.Infrastructure.Mesajlasma;
@@ -33,9 +31,7 @@ public class OutboxGonderimi
         {
             try
             {
-                var olay = JsonSerializer.Deserialize<SiparisOlusturuldu>(mesaj.Icerik)
-                    ?? throw new InvalidOperationException("Outbox içeriği boş.");
-                await _yayinlayici.YayinlaAsync(olay, mesaj.Id.ToString(), ct);
+                await _yayinlayici.YayinlaAsync(mesaj.Tur, mesaj.Icerik, mesaj.Id.ToString(), ct);
                 mesaj.GonderilmeTarihi = DateTime.UtcNow;
                 mesaj.SonHata = null;
                 gonderilen++;

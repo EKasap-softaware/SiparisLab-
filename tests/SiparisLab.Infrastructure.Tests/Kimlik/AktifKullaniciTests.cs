@@ -1,26 +1,22 @@
 using SiparisLab.Domain.Ortak;
-using SiparisLab.Domain.Siparisler;
 using SiparisLab.Tests.Ortak;
 
 namespace SiparisLab.Infrastructure.Tests.Kimlik;
 
-// Sahiplik kuralı: yönetici her siparişi, müşteri yalnızca kendininkini yönetir.
 public class AktifKullaniciTests
 {
-    private static readonly Siparis Baskasinin = new(SahteKullanici.BaskaMusteriId, "Ayşe", 10m);
-
     [Fact]
-    public void Musteri_yalnizca_kendi_siparisini_yonetir()
+    public void Musterinin_kimligi_ve_adi_okunur_yonetici_degildir()
     {
         var musteri = SahteKullanici.Musteri();
 
-        Assert.True(musteri.Yonetebilir(new Siparis(SahteKullanici.MusteriId, "Ali", 10m)));
-        Assert.False(musteri.Yonetebilir(Baskasinin));
+        Assert.Equal(SahteKullanici.MusteriId, musteri.GirisYapmisId());
+        Assert.Equal("Ali Veli", musteri.AdSoyad);
+        Assert.False(musteri.AdminMi);
     }
 
     [Fact]
-    public void Admin_her_siparisi_yonetir()
-        => Assert.True(SahteKullanici.Admin().Yonetebilir(Baskasinin));
+    public void Admin_rolu_taninir() => Assert.True(SahteKullanici.Admin().AdminMi);
 
     [Fact]
     public void Giris_yapmamis_kullanicinin_kimligi_yoktur()
@@ -28,6 +24,6 @@ public class AktifKullaniciTests
         var kimse = SahteKullanici.GirisYapmamis();
 
         Assert.Throws<YetkiHatasi>(() => kimse.GirisYapmisId());
-        Assert.False(kimse.Yonetebilir(Baskasinin));
+        Assert.False(kimse.AdminMi);
     }
 }

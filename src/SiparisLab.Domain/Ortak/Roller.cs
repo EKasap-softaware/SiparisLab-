@@ -4,5 +4,6 @@ namespace SiparisLab.Domain.Ortak;
 public static class Roller
 {
     public const string Admin = "Admin";
+    public const string Personel = "Personel";
     public const string Musteri = "Musteri";
 }

@@ -13,10 +13,10 @@ public class BildirimRepository : IBildirimRepository
         _db = db;
     }
 
-    public Task<List<Bildirim>> ListeleAsync(string musteriId, int enFazla, CancellationToken ct = default)
+    public Task<List<Bildirim>> ListeleAsync(string aliciId, int enFazla, CancellationToken ct = default)
         => _db.Bildirimler
             .AsNoTracking()
-            .Where(b => b.MusteriId == musteriId)
+            .Where(b => b.AliciId == aliciId)
             .OrderByDescending(b => b.OlusturmaTarihi)
             .Take(enFazla)
             .ToListAsync(ct);

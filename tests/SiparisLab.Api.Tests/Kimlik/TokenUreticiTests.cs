@@ -1,5 +1,5 @@
 using Microsoft.IdentityModel.JsonWebTokens;
-using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Api.Tests.Kimlik;
 

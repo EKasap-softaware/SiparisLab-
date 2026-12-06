@@ -1,10 +1,18 @@
 ﻿<div id="sohbet">
     <div id="sohbet-pencere" class="card shadow" hidden>
-        <div class="card-header">SiparisLab Asistanı</div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>SiparisLab Asistanı</span>
+            <button id="sohbet-hafiza-dugme" type="button" class="btn btn-sm btn-outline-secondary">Hafızam</button>
+        </div>
         <div id="sohbet-mesajlar" class="card-body" aria-live="polite"></div>
+        <div id="sohbet-hafiza" class="card-body" hidden>
+            <p class="small text-muted">Asistan senin hakkında bunları hatırlıyor. İstemediğini silebilirsin.</p>
+            <ul id="sohbet-notlar" class="list-group list-group-flush mb-2"></ul>
+            <button id="sohbet-temizle" type="button" class="btn btn-sm btn-outline-danger">Hepsini sil (notlar ve sohbet geçmişi)</button>
+        </div>
         <form id="sohbet-form" class="card-footer d-flex gap-2">
             @Html.AntiForgeryToken()
-            <input id="sohbet-girdi" class="form-control" maxlength="500" placeholder="Mesajını yaz... (hatırla: ... / unut)" autocomplete="off" />
+            <input id="sohbet-girdi" class="form-control" maxlength="500" placeholder="Mesajını yaz..." autocomplete="off" />
             <button type="submit" class="btn btn-primary">Gönder</button>
         </form>
     </div>

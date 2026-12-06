@@ -17,12 +17,16 @@ public class SiteIciBildirimGonderici : IBildirimGonderici
 
     public async Task GonderAsync(Bildirim bildirim, CancellationToken ct = default)
     {
-        // Aynı mesaj ikinci kez gelirse aynı sipariş için ikinci bildirim yazılmaz.
-        if (await _db.Bildirimler.AnyAsync(b => b.SiparisId == bildirim.SiparisId, ct))
+        // Aynı mesaj ikinci kez gelirse aynı konu (sipariş ya da izin) için ikinci bildirim yazılmaz.
+        if (await _db.Bildirimler.AnyAsync(
+                b => b.SiparisId == bildirim.SiparisId && b.IzinTalebiId == bildirim.IzinTalebiId, ct))
             return;
 
-        // Mesaj kuyrukta beklerken sipariş silinmiş olabilir.
-        if (!await _db.Siparisler.AnyAsync(s => s.Id == bildirim.SiparisId, ct))
+        // Mesaj kuyrukta beklerken konu silinmiş olabilir.
+        var konuVar = bildirim.SiparisId is { } siparisId
+            ? await _db.Siparisler.AnyAsync(s => s.Id == siparisId, ct)
+            : await _db.IzinTalepleri.AnyAsync(i => i.Id == bildirim.IzinTalebiId, ct);
+        if (!konuVar)
             return;
 
         _db.Bildirimler.Add(bildirim);

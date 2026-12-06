@@ -1,6 +1,6 @@
 # SiparisLab
 
-Sipariş oluşturan, ödeyen ve iptal eden küçük bir .NET 9 sistemi. Siparişler PostgreSQL'e yazılır, "sipariş oluşturuldu" olayı RabbitMQ üzerinden bir arka plan servisine (Worker) iletilir. Aynı iş kuralları hem bir REST API'den (JSON) hem de bir MVC web arayüzünden (HTML) kullanılır.
+Sipariş ve personel işlerini yürüten küçük bir .NET 9 şirket yönetimi sistemi: sipariş oluşturma, ödeme ve iptal; departman ve personel kayıtları; izin talebi ve yönetici onayı. Siparişler PostgreSQL'e yazılır, "sipariş oluşturuldu" olayı RabbitMQ üzerinden bir arka plan servisine (Worker) iletilir. Aynı iş kuralları hem bir REST API'den (JSON) hem de bir MVC web arayüzünden (HTML) kullanılır.
 
 Amaç: katmanlı mimari, EF Core, birim testi, mesaj kuyruğu (RabbitMQ) ve CI/CD'yi birlikte, gerçekçi bir akışta göstermek.
 
@@ -15,14 +15,17 @@ src/
   SiparisLab.Domain          Saf iş kuralları, dış bağımlılık yok
     Ortak/                   BaseEntity, IDomainOlayi, Hatalar, Roller
     Siparisler/              Siparis (aggregate root), SiparisDurumu, Olaylar/SiparisOlusturuldu
+    Departmanlar/ Personeller/
+    Izinler/                 IzinTalebi, IzinDurumu, Olaylar/IzinSonuclandi
     Bildirimler/             Bildirim
-  SiparisLab.Application     Use case'ler
+  SiparisLab.Application     İş akışları
     Interfaces/              ISiparisRepository, IUnitOfWork, IBildirimGonderici...
-    Siparisler/Komutlar/     SiparisOlustur, SiparisOde, SiparisIptalEt, SiparisSil
-    Siparisler/Sorgular/     SiparisGetir, SiparisleriListele, SiparisSayfasiGetir
-    Siparisler/Dtolar/       SiparisDto
-    Bildirimler/             OlayIsleyiciler/, Sorgular/, Dtolar/
-    Sohbet/                  SohbetServisi
+    Siparisler/              SiparisService, SiparisDtolari
+    Departmanlar/            DepartmanService, DepartmanDtolari
+    Personeller/             PersonelService, PersonelDtolari
+    Izinler/                 IzinService, IzinDtolari
+    Bildirimler/             BildirimService (listeler), OlayBildirimService (Worker)
+    Sohbet/ Ortak/
     DependencyInjection.cs
   SiparisLab.Infrastructure  Dış dünya
     Veritabani/              SiparisDbContext, Yapilandirmalar/, Repositories/, Migrations/
@@ -32,21 +35,22 @@ src/
   SiparisLab.Api             Controllers/, Middleware/HataYakalayici, Kimlik/ (JWT)
   SiparisLab.Web             MVC web arayüzü
   SiparisLab.Worker          OutboxWorker, BildirimWorker
-  SiparisLab.Mcp             MCP sunucusu (yapay zekâ araçları, Api üzerinden)
 tests/
   SiparisLab.Domain.Tests            Domain kuralları
-  SiparisLab.Application.Tests       Handler'lar (saf unit test, Moq)
-  SiparisLab.Infrastructure.Tests    Repository, outbox, bildirim, kimlik, Langflow, MCP, Web controller
+  SiparisLab.Application.Tests       Servisler (saf unit test, Moq)
+  SiparisLab.Infrastructure.Tests    Kimlik, Langflow (saf unit test)
+  SiparisLab.Web.Tests               Web controller (saf unit test)
   SiparisLab.Api.Tests               Controller'lar, token, hata cevapları (saf unit test)
-  SiparisLab.Api.IntegrationTests    HTTP uç noktaları, PostgreSQL
   Ortak/                             Test yardımcıları
 ```
 
 Kod stili kuralları (dosya kapsamlı namespace, using sırası, `_alan` adları) kökteki `.editorconfig`'dedir. Kontrol: `dotnet format style --verify-no-changes`.
 
-Bağımlılık yönü içeriye doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application veritabanını ve RabbitMQ'yu bilmez; `Interfaces/` altındaki arayüzlerle konuşur, uygulamaları Infrastructure'dadır. Controller ilgili handler'ı çağırır. Kayıtlar iki `DependencyInjection.cs` dosyasındadır.
+Bağımlılık yönü içeriye doğrudur: `Api`/`Web`/`Worker` -> `Infrastructure` -> `Application` -> `Domain`. Application veritabanını ve RabbitMQ'yu bilmez; `Interfaces/` altındaki arayüzlerle konuşur, uygulamaları Infrastructure'dadır. Yol her işte aynıdır: **Controller -> Service -> Repository**. Kayıtlar iki `DependencyInjection.cs` dosyasındadır.
 
-**Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisOlusturHandler` (önce `SiparisOlusturValidator`) -> `Siparis` oluşurken `SiparisOlusturuldu` olayını üretir -> `SiparisDbContext` kaydederken olayı `outbox_mesajlari` tablosuna **aynı kayıtta** yazar -> `OutboxWorker` bekleyen mesajları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> `BildirimWorker` mesajı alır, `SiparisOnayBildirimiHandler` müşteriye site içi bildirim yazar (hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; mesaj açılınca gider. Bildirimler Web'de "Bildirimlerim" sayfasındadır.
+**Sipariş oluşturma akışı (outbox):** `POST /api/siparisler` (ya da Web'deki form) -> `SiparisService.OlusturAsync` -> `Siparis` oluşurken `SiparisOlusturuldu` olayını üretir -> `SiparisDbContext` kaydederken olayı `outbox_mesajlari` tablosuna **aynı kayıtta** yazar -> `OutboxWorker` bekleyen mesajları 2 saniyede bir RabbitMQ'ya gönderir (yayın onayıyla) -> `BildirimWorker` mesajı alır, `OlayBildirimService` müşteriye site içi bildirim yazar (hata olursa 3 deneme) -> onay (ack) verir. İşlenen mesajlar `islenen_mesajlar` tablosunda tutulur: aynı mesaj yeniden gelirse iş tekrarlanmaz. RabbitMQ kapalıyken de sipariş açılır; mesaj açılınca gider. Bildirimler Web'de "Bildirimlerim" sayfasındadır.
+
+**İzin akışı (aynı yol):** personel izin ister (`IzinService.TalepOlusturAsync`) -> yönetici onaylar ya da reddeder -> `IzinTalebi` `IzinSonuclandi` olayını üretir -> outbox -> aynı kuyruk (mesajın `type` etiketi olayın adıdır) -> `BildirimWorker` -> `OlayBildirimService` personele bildirim yazar.
 
 ## Çalıştırma
 
@@ -84,7 +88,7 @@ Gereksinimler: .NET 9 SDK ve Docker.
      ```
      `Jwt:Anahtar` yalnızca Api'de gerekir; yoksa ya da 32 bayttan kısaysa Api açılmaz. `Admin:Sifre` en az 8 karakter, büyük harf, küçük harf ve rakam içermeli; uygulama ilk açılışta `admin@siparislab.local` hesabına bu şifreyi verir. Şifre bir kez verildikten sonra bu ayar değiştirilse de hesap değişmez.
    - Docker/CI ortamında aynı değerler `ConnectionStrings__Siparis`, `RabbitMq__Sifre`, `Jwt__Anahtar` ve `Admin__Sifre` ortam değişkenleriyle verilir.
-4. **Veritabanı tablolarını oluştur:**
+4. **Veritabanı tablolarını oluştur** (güncelleme çektiysen yeniden çalıştır):
    ```powershell
    dotnet tool restore
    dotnet ef database update -p src/SiparisLab.Infrastructure -s src/SiparisLab.Api
@@ -137,28 +141,17 @@ Her kullanıcının sohbet geçmişi kendi kullanıcı kimliğiyle ayrılır.
 | Tür | Ne tutar | Nerede |
 | --- | --- | --- |
 | Kısa süreli | Son 10 mesaj | `mesajlar` koleksiyonu (Langflow okur ve yazar) |
-| Uzun süreli | "hatırla:" ile kaydedilen notlar (modele en yeni 20'si gider) | `notlar` koleksiyonu (.NET, `MongoSohbetHafizasi`) |
+| Uzun süreli | Asistanın otomatik çıkardığı notlar (en yeni 20'si saklanır ve modele gider) | `notlar` koleksiyonu (.NET, `MongoSohbetHafizasi`) |
 
-Sohbet kutusuna `hatırla: <not>` yazınca not kaydedilir; `unut` yazınca **notlar ve sohbet geçmişi kalıcı olarak silinir**. Bu komutlar modele gönderilmez. Web için `appsettings.Development.json` içine MongoDB şifresi de gerekir:
+Hafıza otomatiktir (ChatGPT gibi): kullanıcı kalıcı bir tercih söyleyince model cevabın sonuna `[[HAFIZA: ...]]` ekler, `SohbetService` bunu ayıklayıp kaydeder ve "Hafızama ekledim" der. Sohbet penceresindeki **Hafızam** düğmesi notları listeler; tek tek silinebilir ya da **hepsi (notlar ve sohbet geçmişi) kalıcı olarak silinir**. Web için `appsettings.Development.json` içine MongoDB şifresi de gerekir:
 
 ```json
 "Mongo": { "Sifre": "<MONGO_PASSWORD>" }
 ```
 
-**Sipariş bilgisi:** her soruda `SohbetServisi`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
+**Sipariş bilgisi:** her soruda `SohbetService`, soran kişinin görebildiği siparişlerin özetini (durumlara göre adet ve toplam, en yeni 20 sipariş) akışa gönderir. Müşteri yalnızca kendi siparişlerini, yönetici hepsini sorabilir. Asistan yalnızca okur; sipariş açamaz, ödeyemez, silemez. Küçük model bazen özeti yanlış aktarabilir; kesin bilgi sipariş listesidir. Akışı daha önce kurduysan `langflow/siparis-asistani.json` yedeğini yeniden içe aktar ("Mongo Hafiza Oku" kutusunda "Ek Bilgi" alanı olmalı).
 
-## MCP sunucusu ve Claude Code
-
-`src/SiparisLab.Mcp`, Claude Code gibi bir istemciye iki **salt okunur** araç sunar. Veritabanına bağlanmaz; Api'ye giriş yapar, yetki kuralları aynen geçerlidir.
-
-| Araç | Ne döner |
-| --- | --- |
-| `siparisleri_listele` | Hesabın görebildiği siparişler (durum filtresi, en fazla 100) |
-| `siparis_ozeti` | Adet ve tutar toplamları, duruma göre |
-
-1. `dotnet build`, sonra Api'yi çalıştır.
-2. Claude Code'u açacağın terminalde `SIPARISLAB_EPOSTA` ve `SIPARISLAB_SIFRE` ortam değişkenlerini tanımla (en az yetki için müşteri hesabı kullan). Şifreyi `.mcp.json`'a yazma.
-3. Proje kökünde `claude` çalıştır, `.mcp.json` sunucusunu onayla; `/mcp` ile bağlantıyı gör.
+## Claude Code
 
 **Skills:** `.claude/skills/` altında `yeni-ozellik` (test önce geliştirme sırası) ve `her-seyi-ac` (projeyi başlatma) tarifleri vardır.
 
@@ -169,7 +162,10 @@ Ders notları `docs/ders/` klasöründedir.
 | Rol | Ne yapabilir |
 | --- | --- |
 | `Musteri` (kayıt olan herkes) | Kendi adına sipariş açar; yalnızca **kendi** siparişlerini görür, öder ve iptal eder |
-| `Admin` (`admin@siparislab.local`, tohum verisi) | Bütün siparişleri görür, öder, iptal eder; ödenmiş ya da iptal edilmiş siparişi **siler** |
+| `Personel` (hesabını yönetici açar) | İzin ister, yalnızca **kendi** izinlerini görür; sipariş tarafında müşteriyle aynı yetkide |
+| `Admin` (`admin@siparislab.local`, tohum verisi) | Bütün siparişleri görür, öder, iptal eder; ödenmiş ya da iptal edilmiş siparişi **siler**. Departman ve personel ekler, izinleri **onaylar ya da reddeder** |
+
+Deneme sırası (Web): yönetici girişi -> **Departmanlar** -> **Personel** (yeni personel) -> çıkış -> personel girişi -> **İzinlerim** -> yönetici girişi -> **İzin talepleri** -> personel girişi -> **Bildirimlerim** (Worker çalışıyor olmalı).
 
 - **Web** oturumu cookie'de tutar (`/Hesap/Kayit`, `/Hesap/Giris`, çıkış menüden). Giriş yapmadan sipariş sayfasına giren kişi giriş sayfasına yönlendirilir, girişten sonra gitmek istediği sayfaya döner.
 - **Api** JWT kullanır: `POST /api/hesap/giris` ile token al, sonraki isteklere `Authorization: Bearer <token>` başlığıyla gönder. Scalar'da sağ üstteki kimlik doğrulama alanına token'ı yapıştırman yeterli. Token 60 dakika geçerlidir.
@@ -190,6 +186,11 @@ Hesap uçları dışındaki bütün uçlar token ister; token yoksa ya da geçer
 | POST | `/api/siparisler/{id}/ode` | Siparişi öde | 204 / 404 / 400 (zaten ödendi ya da iptal) |
 | POST | `/api/siparisler/{id}/iptal` | Siparişi iptal et | 204 / 404 / 400 (ödenmiş sipariş iptal edilemez) |
 | DELETE | `/api/siparisler/{id}` | Siparişi sil (yalnızca admin; yalnızca ödenmiş ya da iptal edilmiş) | 204 / 404 / 400 (`Yeni` sipariş silinemez) / 403 (admin değil) |
+| GET, POST | `/api/departmanlar` | Listele / ekle (`ad`). Yalnızca admin | 200 / 201 / 400 / 403 |
+| GET, POST | `/api/personeller` | Listele / ekle (`adSoyad`, `eposta`, `sifre`, `departmanId`, `unvan`, `iseGirisTarihi`). Yalnızca admin | 200 / 201 `{ id }` / 400 / 403 |
+| GET | `/api/izinler?durum=Bekliyor` | Admin herkesinkini, diğerleri kendi taleplerini | 200 |
+| POST | `/api/izinler` | İzin iste (`baslangic`, `bitis`, `aciklama`). Yalnızca personel | 201 / 400 (ters ya da çakışan tarih) / 403 |
+| POST | `/api/izinler/{id}/onayla`, `/reddet` | Yalnızca admin; yalnızca bekleyen talep | 204 / 404 / 400 / 403 / 409 |
 | GET | `/health` | Uygulama ayakta mı (token istemez) | 200 `Healthy` |
 
 Yanıtlar `SiparisDto`'dur (`id`, `musteriAdi`, `tutar`, `durum`, `olusturmaTarihi`); Domain nesnesi dışarı verilmez.
@@ -228,13 +229,7 @@ dotnet test
 dotnet format SiparisLab.sln --verify-no-changes   # CI aynı kontrolü yapar
 ```
 
-Gerçek PostgreSQL isteyen 2 entegrasyon testi, `SIPARISLAB_TEST_DB` ortam değişkeninde bir sunucu bağlantısı yoksa atlanır. Her test geçici bir veritabanı kurup yalnızca onu siler.
-
-```text
-SIPARISLAB_TEST_DB=Host=localhost;Username=...;Password=...
-```
-
-Domain kuralları ve handler'lar (saf unit test), repository (bellek içi veritabanı ve sahte giriş yapmış kullanıcı), sahiplik ve yetki kuralları, outbox, bildirim, sohbet, MCP, Web sipariş controller'ı ve Langflow yedeği test edilir: 124 test. `dotnet test` Docker gerektirmez (2 PostgreSQL testi atlanır).
+Tüm testler saf unit testtir: veritabanı, HTTP sunucusu ve Docker gerekmez; bağımlılıklar Moq ile taklit edilir. Domain kuralları, servisler (sahiplik ve yetki dahil), controller'lar, token, hata cevapları, kimlik okuma, sohbet ve Langflow yedeği test edilir.
 
 ## CI/CD (GitHub Actions)
 
@@ -242,7 +237,7 @@ Domain kuralları ve handler'lar (saf unit test), repository (bellek içi verita
 
 | Dosya | Ne zaman | Ne yapar |
 | --- | --- | --- |
-| `ci.yml` | PR açılınca ve `main`'e birleşince | Restore, biçim kontrolü (`dotnet format`), derleme, testler (geçici PostgreSQL ile entegrasyon testleri dahil), kapsam raporu |
+| `ci.yml` | PR açılınca ve `main`'e birleşince | Restore, biçim kontrolü (`dotnet format`), derleme, testler |
 | `docker.yml` | PR açılınca ve `main`'e birleşince | Api, Worker, Web ve migration imajlarını derler, uygulama imajlarının açılabildiğini kontrol eder; `main`'de GitHub Container Registry'ye (`ghcr.io`) yayınlar (`latest` ve `sha-...` etiketleriyle) |
 
 `main` korumalıdır: değişiklik yalnızca pull request ile girer, `Build ve test` kontrolü yeşil olmalıdır ve birleştirme yöntemi squash'tır.
@@ -305,7 +300,7 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 
 - Teslim hâlâ "en az bir kez": işleyici işi yapıp "işlendi" yazamadan Worker çökerse iş bir kez daha yapılır. Birden çok Worker aynı outbox satırını gönderebilir; tekrarı idempotency karşılar.
 - Outbox ve `islenen_mesajlar` tabloları temizlenmiyor; hata kuyruğundaki mesajlar elle incelenir.
-- Sohbet özeti ve MCP araçları listeyi sayfasız çeker.
+- Sohbet özeti listeyi sayfasız çeker.
 - Sohbet asistanı siparişleri yalnızca okur (en yeni 20'si ayrıntılı); Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
 - Web'de yalnızca sipariş controller'ının testi var; hesap ve sohbet controller'ları test edilmiyor.
 - RabbitMQ.Client elle kullanılıyor; MassTransit'e geçiş denenebilir.

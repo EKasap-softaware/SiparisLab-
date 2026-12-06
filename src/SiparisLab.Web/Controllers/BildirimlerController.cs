@@ -1,20 +1,19 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SiparisLab.Application.Bildirimler.Sorgular.BildirimleriListele;
+using SiparisLab.Application.Bildirimler;
 
 namespace SiparisLab.Web.Controllers;
 
 [Authorize]
 public class BildirimlerController : Controller
 {
-    private readonly BildirimleriListeleHandler _listele;
+    private readonly BildirimService _bildirimler;
 
-    public BildirimlerController(BildirimleriListeleHandler listele)
+    public BildirimlerController(BildirimService bildirimler)
     {
-        _listele = listele;
+        _bildirimler = bildirimler;
     }
 
-    // GET /Bildirimler
     public async Task<IActionResult> Index(CancellationToken ct)
-        => View(await _listele.IsleAsync(new BildirimleriListeleSorgusu(), ct));
+        => View(await _bildirimler.ListeleAsync(ct: ct));
 }

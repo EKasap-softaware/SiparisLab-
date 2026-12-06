@@ -2,13 +2,13 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
 using SiparisLab.Application.Interfaces;
-using SiparisLab.Domain.Ortak;
+using SiparisLab.Application.Ortak;
 
 namespace SiparisLab.Infrastructure.Sohbet;
 
 public class MongoSohbetHafizasi : ISohbetHafizasi
 {
-    // Modele her soruda gittiği için sınırlı: en yeni 20 not.
+    // Hem saklanan hem modele giden en fazla not sayısı (en yeniler kalır).
     private const int NotSiniri = 20;
 
     private readonly IMongoCollection<NotBelgesi> _notlar;
@@ -31,28 +31,53 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
         _mesajlar = veritabani.GetCollection<BsonDocument>("mesajlar"); // Langflow yazar
     }
 
-    public Task<IReadOnlyList<string>> NotlariGetirAsync(string kullaniciId, CancellationToken ct = default)
-        => CalistirAsync<IReadOnlyList<string>>(async () =>
+    public Task<IReadOnlyList<HafizaNotu>> NotlariGetirAsync(string kullaniciId, CancellationToken ct = default)
+        => CalistirAsync<IReadOnlyList<HafizaNotu>>(async () =>
         {
             var belgeler = await _notlar.Find(n => n.KullaniciId == kullaniciId)
                 .SortByDescending(n => n.Id)
                 .Limit(NotSiniri)
                 .ToListAsync(ct);
             belgeler.Reverse(); // modele eskiden yeniye
-            return belgeler.Select(n => n.Metin).ToList();
+            return belgeler.Select(n => new HafizaNotu(n.Id.ToString(), n.Metin)).ToList();
         });
 
-    public Task NotEkleAsync(string kullaniciId, string not, CancellationToken ct = default)
+    public Task<bool> NotEkleAsync(string kullaniciId, string not, CancellationToken ct = default)
         => CalistirAsync(async () =>
         {
             // Index: sorgular hep kullanıcıya göre. Zaten varsa Mongo bir şey yapmaz.
             await _notlar.Indexes.CreateOneAsync(
                 new CreateIndexModel<NotBelgesi>(Builders<NotBelgesi>.IndexKeys.Ascending(n => n.KullaniciId)),
                 cancellationToken: ct);
+
+            // Aynı not iki kez saklanmaz: hafıza şişmesin, model aynı şeyi tekrar okumasın.
+            if (await _notlar.Find(n => n.KullaniciId == kullaniciId && n.Metin == not).AnyAsync(ct))
+                return false;
+
             await _notlar.InsertOneAsync(
                 new NotBelgesi { KullaniciId = kullaniciId, Metin = not, Tarih = DateTime.UtcNow },
                 cancellationToken: ct);
+
+            // Hafıza sınırsız büyümez: sınırı aşan en eski notlar silinir.
+            var eskiler = await _notlar.Find(n => n.KullaniciId == kullaniciId)
+                .SortByDescending(n => n.Id)
+                .Skip(NotSiniri)
+                .Project(n => n.Id)
+                .ToListAsync(ct);
+            if (eskiler.Count > 0)
+                await _notlar.DeleteManyAsync(n => eskiler.Contains(n.Id), ct);
+
             return true;
+        });
+
+    // Filtrede KullaniciId de var: kullanıcı başkasının notunu kimliğini bilse de silemez.
+    public Task<bool> NotSilAsync(string kullaniciId, string notId, CancellationToken ct = default)
+        => CalistirAsync(async () =>
+        {
+            if (!ObjectId.TryParse(notId, out var id))
+                return false;
+            var sonuc = await _notlar.DeleteOneAsync(n => n.Id == id && n.KullaniciId == kullaniciId, ct);
+            return sonuc.DeletedCount > 0;
         });
 
     // Kullanıcının hem notlarını hem sohbet geçmişini siler.

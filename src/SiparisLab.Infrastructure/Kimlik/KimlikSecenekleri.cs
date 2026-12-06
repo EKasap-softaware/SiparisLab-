@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Şifre, kilitlenme ve kullanıcı kuralları tek yerde. Web (cookie) ve Api (JWT) ikisi de bunu kullanır;
 // ayrı ayrı yazılsaydı bir uygulamada geçen şifre diğerinde reddedilebilirdi.

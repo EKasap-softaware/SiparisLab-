@@ -1,0 +1,105 @@
+@using System.Globalization
+@using SiparisLab.Application.Ortak
+@model SiparisLab.Application.Ozet.OzetDto
+@{
+    ViewData["Title"] = "Panel";
+    var admin = User.IsInRole(Roller.Admin);
+    var enBuyuk = Math.Max(Model.SonAylar.Max(a => a.Tutar), 1m);
+    var para = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-0">Panel</h1>
+        <div class="text-muted">@(admin ? "Tüm şirketin özeti" : "Senin özetin")</div>
+    </div>
+    <a asp-controller="Siparisler" asp-action="Olustur" class="btn btn-primary">Yeni sipariş</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <a asp-controller="Siparisler" asp-action="Index" class="text-decoration-none">
+            <div class="card ozet-kart h-100"><div class="card-body">
+                <div class="ozet-etiket">Toplam sipariş</div>
+                <div class="ozet-sayi">@Model.ToplamSiparis</div>
+                <div class="small text-muted">@Model.YeniSiparis yeni · @Model.IptalSiparis iptal</div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-controller="Siparisler" asp-action="Index" asp-route-durum="Odendi" class="text-decoration-none">
+            <div class="card ozet-kart h-100"><div class="card-body">
+                <div class="ozet-etiket">Ödenen sipariş</div>
+                <div class="ozet-sayi text-success">@Model.OdenenSiparis</div>
+                <div class="small text-muted">Ciro: @Model.Ciro.ToString("N2", para) TL</div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a asp-controller="Izinler" asp-action="Index" class="text-decoration-none">
+            <div class="card ozet-kart h-100"><div class="card-body">
+                <div class="ozet-etiket">Bekleyen izin</div>
+                <div class="ozet-sayi @(Model.BekleyenIzin > 0 ? "text-warning" : "")">@Model.BekleyenIzin</div>
+                <div class="small text-muted">@(admin ? "Onay bekleyen talepler" : "Onay bekleyen taleplerin")</div>
+            </div></div>
+        </a>
+    </div>
+    @if (admin)
+    {
+        <div class="col-6 col-lg-3">
+            <a asp-controller="Personeller" asp-action="Index" class="text-decoration-none">
+                <div class="card ozet-kart h-100"><div class="card-body">
+                    <div class="ozet-etiket">Personel</div>
+                    <div class="ozet-sayi">@Model.PersonelSayisi</div>
+                    <div class="small text-muted">@Model.DepartmanSayisi departman</div>
+                </div></div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h5">Son 6 ay ciro</h2>
+            <div class="grafik">
+                @foreach (var ay in Model.SonAylar)
+                {
+                    var yuzde = (int)Math.Round(ay.Tutar / enBuyuk * 100);
+                    <div class="grafik-sutun" title="@ay.Tutar.ToString("N2", para) TL">
+                        <div class="grafik-deger">@(ay.Tutar == 0 ? "" : ay.Tutar.ToString("N0", para))</div>
+                        <div class="grafik-cubuk" style="height:@(yuzde)%"></div>
+                        <div class="grafik-ay">@ay.Ay</div>
+                    </div>
+                }
+            </div>
+        </div></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-body">
+            <h2 class="h5">Son siparişler</h2>
+            @if (Model.SonSiparisler.Count == 0)
+            {
+                <p class="text-muted mb-0">Henüz sipariş yok.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var s in Model.SonSiparisler)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <div>@s.MusteriAdi</div>
+                                <div class="small text-muted">@s.OlusturmaTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                            </div>
+                            <div class="text-end">
+                                <div>@s.Tutar.ToString("N2", para) TL</div>
+                                <span class="badge @s.Durum.RozetSinifi()">@s.Durum.Gorunen()</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div></div>
+    </div>
+</div>

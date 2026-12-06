@@ -3,20 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Api.Controllers;
 using SiparisLab.Application.Interfaces;
 using SiparisLab.Application.Ortak;
-using SiparisLab.Application.Siparisler.Dtolar;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisIptalEt;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisOde;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisOlustur;
-using SiparisLab.Application.Siparisler.Komutlar.SiparisSil;
-using SiparisLab.Application.Siparisler.Sorgular.SiparisGetir;
-using SiparisLab.Application.Siparisler.Sorgular.SiparisleriListele;
-using SiparisLab.Application.Siparisler.Sorgular.SiparisSayfasiGetir;
+using SiparisLab.Application.Siparisler;
 using SiparisLab.Domain.Ortak;
 using SiparisLab.Domain.Siparisler;
 
 namespace SiparisLab.Api.Tests.Controllers;
 
-// Controller'ın işi: handler'ı çağırıp sonucu doğru HTTP cevabına çevirmek. Handler'ların altı taklit edilir.
+// Controller'ın işi: servisi çağırıp sonucu doğru HTTP cevabına çevirmek. Servisin altındaki arayüzler taklit edilir.
 public class SiparislerControllerTests
 {
     private readonly Mock<ISiparisRepository> _depo = new();
@@ -28,21 +21,13 @@ public class SiparislerControllerTests
     {
         _kullanici.Setup(k => k.GirisYapmisId()).Returns("musteri-1");
         _kullanici.Setup(k => k.AdSoyad).Returns("Ali Veli");
-        _kullanici.Setup(k => k.Yonetebilir(It.IsAny<Siparis>())).Returns(true);
+        _kullanici.Setup(k => k.Id).Returns("musteri-1");
         _depo.Setup(d => d.BulAsync(_siparis.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_siparis);
     }
 
     private SiparislerController Controller()
     {
-        var (depo, kayit, kim) = (_depo.Object, _kayit.Object, _kullanici.Object);
-        return new SiparislerController(
-            new SiparisOlusturHandler(depo, kayit, kim, new SiparisOlusturValidator()),
-            new SiparisGetirHandler(depo, kim),
-            new SiparisleriListeleHandler(depo, kim),
-            new SiparisSayfasiGetirHandler(depo, kim),
-            new SiparisOdeHandler(depo, kayit, kim),
-            new SiparisIptalEtHandler(depo, kayit, kim),
-            new SiparisSilHandler(depo, kayit, kim))
+        return new SiparislerController(new SiparisService(_depo.Object, _kayit.Object, _kullanici.Object))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -51,7 +36,7 @@ public class SiparislerControllerTests
     [Fact]
     public async Task Olustur_201_ve_yeni_siparisin_adresini_doner()
     {
-        var sonuc = Assert.IsType<CreatedAtActionResult>(await Controller().Olustur(new SiparisOlusturKomutu(25m), default));
+        var sonuc = Assert.IsType<CreatedAtActionResult>(await Controller().Olustur(new SiparisOlusturIstegi(25m), default));
 
         var dto = Assert.IsType<SiparisDto>(sonuc.Value);
         Assert.Equal(nameof(SiparislerController.Getir), sonuc.ActionName);
