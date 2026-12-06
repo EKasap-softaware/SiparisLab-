@@ -15,11 +15,3 @@ public class YetkiHatasi : Exception
     {
     }
 }
-
-// Sohbet hafızasına (MongoDB) ulaşılamadı.
-public class HafizaErisimHatasi : Exception
-{
-    public HafizaErisimHatasi(Exception ic) : base("Sohbet hafızasına ulaşılamadı.", ic)
-    {
-    }
-}

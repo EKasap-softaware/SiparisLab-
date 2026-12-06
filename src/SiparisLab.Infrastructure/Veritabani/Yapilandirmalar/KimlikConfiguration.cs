@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SiparisLab.Domain.Ortak;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Infrastructure.Veritabani.Yapilandirmalar;
 
@@ -47,6 +48,13 @@ public class RolConfiguration : IEntityTypeConfiguration<IdentityRole>
                 Name = Roller.Musteri,
                 NormalizedName = Roller.Musteri.ToUpperInvariant(),
                 ConcurrencyStamp = KimlikTohumlari.MusteriRolId
+            },
+            new IdentityRole
+            {
+                Id = KimlikTohumlari.PersonelRolId,
+                Name = Roller.Personel,
+                NormalizedName = Roller.Personel.ToUpperInvariant(),
+                ConcurrencyStamp = KimlikTohumlari.PersonelRolId
             });
     }
 }

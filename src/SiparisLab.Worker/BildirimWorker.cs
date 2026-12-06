@@ -1,14 +1,15 @@
 using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-using SiparisLab.Application.Bildirimler.OlayIsleyiciler;
+using SiparisLab.Application.Bildirimler;
+using SiparisLab.Domain.Izinler.Olaylar;
 using SiparisLab.Domain.Siparisler.Olaylar;
 using SiparisLab.Infrastructure;
 using SiparisLab.Infrastructure.Mesajlasma;
 
 namespace SiparisLab.Worker;
 
-// Kuyruktaki "sipariş oluşturuldu" mesajlarını okur, bildirim handler'ına verir.
+// Kuyruktaki olay mesajlarını (sipariş oluşturuldu, izin sonuçlandı) okur, bildirim servisine verir.
 public class BildirimWorker : BackgroundService
 {
     private readonly RabbitMqAyarlari _ayarlar;
@@ -39,13 +40,26 @@ public class BildirimWorker : BackgroundService
         {
             try
             {
-                var olay = JsonSerializer.Deserialize<SiparisOlusturuldu>(ea.Body.Span)
-                    ?? throw new InvalidOperationException("Mesaj boş.");
-                // Kimliksiz (eski) mesajlarda sipariş numarası kimlik yerine geçer.
-                var kimlik = ea.BasicProperties.MessageId ?? olay.SiparisId.ToString();
-
                 using var kapsam = _kapsamlar.CreateScope();
-                await kapsam.ServiceProvider.GetRequiredService<SiparisOnayBildirimiHandler>().IsleAsync(kimlik, olay, durdur);
+                var servisler = kapsam.ServiceProvider;
+
+                // Mesajın türüne göre doğru metot. Türü yazmayan eski mesajlar sipariş mesajıdır.
+                switch (ea.BasicProperties.Type)
+                {
+                    case null or "" or nameof(SiparisOlusturuldu):
+                        var siparis = Oku<SiparisOlusturuldu>(ea.Body.Span);
+                        // Kimliksiz (eski) mesajlarda sipariş numarası kimlik yerine geçer.
+                        await servisler.GetRequiredService<OlayBildirimService>()
+                            .SiparisOlusturulduAsync(ea.BasicProperties.MessageId ?? siparis.SiparisId.ToString(), siparis, durdur);
+                        break;
+                    case nameof(IzinSonuclandi):
+                        var izin = Oku<IzinSonuclandi>(ea.Body.Span);
+                        await servisler.GetRequiredService<OlayBildirimService>()
+                            .IzinSonuclandiAsync(ea.BasicProperties.MessageId ?? izin.IzinId.ToString(), izin, durdur);
+                        break;
+                    default:
+                        throw new InvalidOperationException($"Bilinmeyen mesaj türü: {ea.BasicProperties.Type}");
+                }
 
                 // Onayı işler bitince biz veririz: Worker çökerse mesaj kuyrukta kalır.
                 await kanal.BasicAckAsync(ea.DeliveryTag, multiple: false);
@@ -66,4 +80,7 @@ public class BildirimWorker : BackgroundService
 
         await Task.Delay(Timeout.Infinite, durdur); // servisi canlı tutar
     }
+
+    private static T Oku<T>(ReadOnlySpan<byte> govde)
+        => JsonSerializer.Deserialize<T>(govde) ?? throw new InvalidOperationException("Mesaj boş.");
 }

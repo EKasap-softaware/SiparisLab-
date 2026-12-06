@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Identity'nin hata mesajları varsayılan olarak İngilizce ("Passwords must have at least one digit").
 // IdentityErrorDescriber'ı ezerek kayıt formunda Türkçe mesaj gösteriyoruz.

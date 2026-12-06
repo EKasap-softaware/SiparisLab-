@@ -1,0 +1,53 @@
+@using SiparisLab.Application.Izinler
+@model List<IzinDto>
+@{
+    var yonetici = User.IsInRole(Roller.Admin);
+    ViewData["Title"] = yonetici ? "İzin talepleri" : "İzinlerim";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">@ViewData["Title"]</h1>
+    @if (User.IsInRole(Roller.Personel))
+    {
+        <a asp-action="Olustur" class="btn btn-primary">İzin iste</a>
+    }
+</div>
+
+<partial name="_Mesajlar" />
+
+@if (Model.Count == 0)
+{
+    <p>Henüz izin talebi yok.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr><th>Personel</th><th>Tarihler</th><th>Gün</th><th>Açıklama</th><th>Durum</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model)
+            {
+                <tr>
+                    <td>@i.PersonelAdi</td>
+                    <td>@i.Baslangic.ToString("dd.MM.yyyy") - @i.Bitis.ToString("dd.MM.yyyy")</td>
+                    <td>@i.GunSayisi</td>
+                    <td>@i.Aciklama</td>
+                    <td><span class="badge @i.Durum.RozetSinifi()">@i.Durum.Gorunen()</span></td>
+                    <td class="text-end">
+                        @if (yonetici && i.Durum == IzinDurumu.Bekliyor)
+                        {
+                            <form asp-action="Onayla" asp-route-id="@i.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                            </form>
+                            <form asp-action="Reddet" asp-route-id="@i.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('İzin talebi reddedilsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

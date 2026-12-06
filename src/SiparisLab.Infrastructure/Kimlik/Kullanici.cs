@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Identity'nin hazır kullanıcısı (IdentityUser: Id, Email, PasswordHash, kilitlenme...) + bizim alanımız.
 // Infrastructure'da duruyor: Domain Identity'yi tanımaz, Siparis yalnızca MusteriId (string) tutar.

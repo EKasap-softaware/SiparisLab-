@@ -1,17 +1,24 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SiparisLab.Application.Ozet;
 using SiparisLab.Web.Models;
 
 namespace SiparisLab.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly ILogger<HomeController> _logger;
+    private readonly OzetService _ozet;
 
-    public HomeController(ILogger<HomeController> logger)
+    public HomeController(OzetService ozet)
     {
-        _logger = logger;
+        _ozet = ozet;
     }
+
+    // Ana sayfa: giriş yapan herkes kendi yetkisi kadar özet görür (yönetici hepsini).
+    [Authorize]
+    public async Task<IActionResult> Index(CancellationToken ct)
+        => View(await _ozet.GetirAsync(ct: ct));
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

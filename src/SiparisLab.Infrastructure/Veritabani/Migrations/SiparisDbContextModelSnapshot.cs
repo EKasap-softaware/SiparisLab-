@@ -61,6 +61,13 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                             ConcurrencyStamp = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f02",
                             Name = "Musteri",
                             NormalizedName = "MUSTERI"
+                        },
+                        new
+                        {
+                            Id = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f03",
+                            ConcurrencyStamp = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f03",
+                            Name = "Personel",
+                            NormalizedName = "PERSONEL"
                         });
                 });
 
@@ -183,12 +190,121 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AliciId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid?>("IzinTalebiId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Metin")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<string>("MusteriId")
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SiparisId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AliciId");
+
+                    b.HasIndex("IzinTalebiId");
+
+                    b.HasIndex("SiparisId");
+
+                    b.ToTable("bildirimler", (string)null);
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Denetim.DenetimKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("KullaniciId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Ozet")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Varlik")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("VarlikId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tarih");
+
+                    b.ToTable("denetim_kayitlari", (string)null);
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Departmanlar.Departman", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("departmanlar", (string)null);
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Izinler.IzinTalebi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("Baslangic")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Bitis")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("KullaniciId")
                         .IsRequired()
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
@@ -196,16 +312,64 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("SiparisId")
+                    b.Property<string>("PersonelAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("PersonelId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MusteriId");
+                    b.HasIndex("KullaniciId");
 
-                    b.HasIndex("SiparisId");
+                    b.HasIndex("PersonelId");
 
-                    b.ToTable("bildirimler", (string)null);
+                    b.ToTable("izin_talepleri", (string)null);
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Personeller.Personel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("DepartmanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("IseGirisTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<string>("KullaniciId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Unvan")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmanId");
+
+                    b.HasIndex("KullaniciId")
+                        .IsUnique();
+
+                    b.ToTable("personeller", (string)null);
                 });
 
             modelBuilder.Entity("SiparisLab.Domain.Siparisler.Siparis", b =>
@@ -249,7 +413,7 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                     b.ToTable("siparisler", (string)null);
                 });
 
-            modelBuilder.Entity("SiparisLab.Infrastructure.Kullanici", b =>
+            modelBuilder.Entity("SiparisLab.Infrastructure.Kimlik.Kullanici", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
@@ -373,6 +537,10 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Tur")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GonderilmeTarihi", "OlusturmaTarihi");
@@ -391,7 +559,7 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
-                    b.HasOne("SiparisLab.Infrastructure.Kullanici", null)
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -400,7 +568,7 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
-                    b.HasOne("SiparisLab.Infrastructure.Kullanici", null)
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -415,7 +583,7 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SiparisLab.Infrastructure.Kullanici", null)
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -424,7 +592,7 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
                 {
-                    b.HasOne("SiparisLab.Infrastructure.Kullanici", null)
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -433,16 +601,44 @@ namespace SiparisLab.Infrastructure.Veritabani.Migrations
 
             modelBuilder.Entity("SiparisLab.Domain.Bildirimler.Bildirim", b =>
                 {
+                    b.HasOne("SiparisLab.Domain.Izinler.IzinTalebi", null)
+                        .WithMany()
+                        .HasForeignKey("IzinTalebiId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("SiparisLab.Domain.Siparisler.Siparis", null)
                         .WithMany()
                         .HasForeignKey("SiparisId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Izinler.IzinTalebi", b =>
+                {
+                    b.HasOne("SiparisLab.Domain.Personeller.Personel", null)
+                        .WithMany()
+                        .HasForeignKey("PersonelId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SiparisLab.Domain.Personeller.Personel", b =>
+                {
+                    b.HasOne("SiparisLab.Domain.Departmanlar.Departman", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("SiparisLab.Domain.Siparisler.Siparis", b =>
                 {
-                    b.HasOne("SiparisLab.Infrastructure.Kullanici", null)
+                    b.HasOne("SiparisLab.Infrastructure.Kimlik.Kullanici", null)
                         .WithMany()
                         .HasForeignKey("MusteriId")
                         .OnDelete(DeleteBehavior.Restrict)

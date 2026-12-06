@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 using SiparisLab.Infrastructure.Sohbet;
 using SiparisLab.Infrastructure.Veritabani;
 
@@ -74,7 +75,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Siparisler}/{action=Index}/{id?}")
+    pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 

@@ -8,11 +8,12 @@ internal static class Sahte
 {
     public const string MusteriId = "musteri-1";
 
-    // yonetebilir: "bu sipariş senin mi?" sorusunun cevabı. Kuralın kendisi AktifKullanici testinde.
-    public static Mock<IAktifKullanici> Musteri(bool yonetebilir = true)
-        => Kullanici(MusteriId, admin: false, yonetebilir);
+    public static Mock<IAktifKullanici> Musteri() => Kullanici(MusteriId, admin: false);
 
-    public static Mock<IAktifKullanici> Admin() => Kullanici("admin-1", admin: true, yonetebilir: true);
+    // Sahte.Siparis'in sahibi olmayan bir müşteri.
+    public static Mock<IAktifKullanici> BaskaMusteri() => Kullanici("musteri-2", admin: false);
+
+    public static Mock<IAktifKullanici> Admin() => Kullanici("admin-1", admin: true);
 
     public static Mock<IAktifKullanici> GirisYapmamis()
     {
@@ -24,14 +25,13 @@ internal static class Sahte
     public static Siparis Siparis(decimal tutar = 10m, string ad = "Ali Veli", string musteriId = MusteriId)
         => new(musteriId, ad, tutar);
 
-    private static Mock<IAktifKullanici> Kullanici(string id, bool admin, bool yonetebilir)
+    private static Mock<IAktifKullanici> Kullanici(string id, bool admin)
     {
         var sahte = new Mock<IAktifKullanici>();
         sahte.Setup(k => k.Id).Returns(id);
         sahte.Setup(k => k.GirisYapmisId()).Returns(id);
         sahte.Setup(k => k.AdSoyad).Returns("Ali Veli");
         sahte.Setup(k => k.AdminMi).Returns(admin);
-        sahte.Setup(k => k.Yonetebilir(It.IsAny<Siparis>())).Returns(yonetebilir);
         return sahte;
     }
 

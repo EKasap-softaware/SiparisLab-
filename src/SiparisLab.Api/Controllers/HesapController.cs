@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Application.Interfaces;
-using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Api.Controllers;
 

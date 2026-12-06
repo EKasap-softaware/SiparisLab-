@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Migration admin hesabını ŞİFRESİZ oluşturur (şifre git'e girmesin diye).
 // Uygulama açılırken bu sınıf gizli ayardaki Admin:Sifre ile şifreyi bir kez verir.

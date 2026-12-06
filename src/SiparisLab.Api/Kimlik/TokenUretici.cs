@@ -2,7 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Api;
 

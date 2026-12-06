@@ -2,11 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using SiparisLab.Application.Interfaces;
 using SiparisLab.Domain.Ortak;
-using SiparisLab.Domain.Siparisler;
 
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
-// "Şu an isteği yapan kim, neye izni var?" İsteğin HttpContext.User'ından okur.
+// "Şu an isteği yapan kim?" İsteğin HttpContext.User'ından okur.
 // Web'de User'ı cookie, Api'de JWT doldurur; claim adları farklı olabildiği için ikisine de bakar.
 public class AktifKullanici : IAktifKullanici
 {
@@ -30,7 +29,4 @@ public class AktifKullanici : IAktifKullanici
     public bool AdminMi => GirisYapmisKullanici?.IsInRole(Roller.Admin) == true;
 
     public string GirisYapmisId() => Id ?? throw new YetkiHatasi("Bu işlem için giriş yapmalısın.");
-
-    // Sahiplik kuralı: yönetici her siparişi, müşteri yalnızca kendininkini yönetir.
-    public bool Yonetebilir(Siparis siparis) => AdminMi || siparis.SahibiMi(Id);
 }

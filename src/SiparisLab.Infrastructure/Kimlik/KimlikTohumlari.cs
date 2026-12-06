@@ -1,4 +1,4 @@
-namespace SiparisLab.Infrastructure;
+namespace SiparisLab.Infrastructure.Kimlik;
 
 // Tohum (seed) verisi: veritabanı ilk kurulduğunda hazır gelen roller ve admin hesabı.
 // Değerler sabit olmalı; değişirse EF her migration'da "veri değişti" sanıp yeni UPDATE üretir.
@@ -7,6 +7,7 @@ public static class KimlikTohumlari
 {
     public const string AdminRolId = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f01";
     public const string MusteriRolId = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f02";
+    public const string PersonelRolId = "7d6f4a8e-0c2b-4e5a-9f1d-3b8c2a6e1f03";
 
     public const string AdminId = "a0000000-0000-0000-0000-000000000001";
     public const string AdminEposta = "admin@siparislab.local";

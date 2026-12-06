@@ -1,0 +1,28 @@
+@using SiparisLab.Application.Departmanlar
+@model List<DepartmanDto>
+@{
+    ViewData["Title"] = "Departmanlar";
+}
+
+<h1 class="mb-3">Departmanlar</h1>
+
+<partial name="_Mesajlar" />
+
+<form asp-action="Ekle" method="post" class="d-flex gap-2 mb-3 col-md-6">
+    <input name="ad" class="form-control" placeholder="Yeni departman adı" maxlength="100" required />
+    <button type="submit" class="btn btn-primary">Ekle</button>
+</form>
+
+@if (Model.Count == 0)
+{
+    <p>Henüz departman yok.</p>
+}
+else
+{
+    <ul class="list-group col-md-6">
+        @foreach (var d in Model)
+        {
+            <li class="list-group-item">@d.Ad</li>
+        }
+    </ul>
+}

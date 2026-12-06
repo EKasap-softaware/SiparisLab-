@@ -8,6 +8,7 @@ using SiparisLab.Api;
 using SiparisLab.Api.Middleware;
 using SiparisLab.Application;
 using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 using SiparisLab.Infrastructure.Veritabani;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,7 +34,8 @@ builder.Services.AddExceptionHandler<HataYakalayici>();
 builder.Services.AddIdentityCore<Kullanici>(KimlikSecenekleri.Uygula)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<SiparisDbContext>()
-    .AddSignInManager();   // CheckPasswordSignInAsync: şifre + kilitlenme kontrolü
+    .AddSignInManager()    // CheckPasswordSignInAsync: şifre + kilitlenme kontrolü
+    .AddErrorDescriber<TurkceKimlikHatalari>();   // personel hesabı açılırken hatalar Türkçe dönsün
 
 // Kimlik doğrulama (authentication): "Authorization: Bearer <token>" başlığını okur, imzayı ve süreyi doğrular.
 builder.Services.AddSingleton(jwt);

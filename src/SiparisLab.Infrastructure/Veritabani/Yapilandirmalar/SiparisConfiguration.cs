@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SiparisLab.Domain.Siparisler;
+using SiparisLab.Infrastructure.Kimlik;
 
 namespace SiparisLab.Infrastructure.Veritabani.Yapilandirmalar;
 

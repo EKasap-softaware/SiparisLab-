@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SiparisLab.Application.Interfaces;
 using SiparisLab.Infrastructure.Bildirimler;
+using SiparisLab.Infrastructure.Kimlik;
 using SiparisLab.Infrastructure.Mesajlasma;
 using SiparisLab.Infrastructure.Sohbet;
 using SiparisLab.Infrastructure.Veritabani;
@@ -20,6 +21,11 @@ public static class DependencyInjection
         servisler.AddScoped<IAktifKullanici, AktifKullanici>();
         servisler.AddScoped<ISiparisRepository, SiparisRepository>();
         servisler.AddScoped<IBildirimRepository, BildirimRepository>();
+        servisler.AddScoped<IDepartmanRepository, DepartmanRepository>();
+        servisler.AddScoped<IPersonelRepository, PersonelRepository>();
+        servisler.AddScoped<IIzinRepository, IzinRepository>();
+        servisler.AddScoped<IDenetimRepository, DenetimRepository>();
+        servisler.AddScoped<IKullaniciHesaplari, KullaniciHesaplari>();   // UserManager'ı Api/Web kaydeder
         return servisler;
     }
 

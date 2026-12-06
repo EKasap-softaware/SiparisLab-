@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SiparisLab.Domain.Ortak;
-using SiparisLab.Infrastructure;
+using SiparisLab.Infrastructure.Kimlik;
 using SiparisLab.Web.Models;
 
 namespace SiparisLab.Web.Controllers;
