@@ -17,3 +17,6 @@ TestResults/
 # Gelistirme ayarlari (sifre icerebilir)
 **/appsettings.Development.json
 **/appsettings.Local.json
+
+# Veritabani yedekleri
+yedekler/

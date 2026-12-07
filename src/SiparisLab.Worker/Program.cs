@@ -16,5 +16,6 @@ builder.Services.MesajlasmaEkle(baglantiMetni, rabbitMq);   // veritabanı + Rab
 builder.Services.MesajIslemeEkle();                          // gelen mesajda yapılacak işler
 builder.Services.AddHostedService<OutboxWorker>();
 builder.Services.AddHostedService<BildirimWorker>();
+builder.Services.AddHostedService<TemizlikWorker>();
 
 builder.Build().Run();

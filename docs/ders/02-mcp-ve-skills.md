@@ -1,5 +1,9 @@
 # Ders 02: MCP sunucusu ve Skills
 
+> **Not (güncel durum):** MCP sunucusu (`src/SiparisLab.Mcp`) ve `.mcp.json`, Controller-Service-Repository
+> yeniden düzenlemesiyle (#21) projeden **kaldırıldı**. Bu ders kavramı öğretmek için duruyor; kodun son hali
+> `71de402` commit'indedir (`git show 71de402 --stat`). Skills bölümü hâlâ geçerlidir.
+
 ## Sorun
 Yapay zekâ kodu okuyabiliyordu ama çalışan sisteme "kaç siparişim var?" diye soramıyordu. Tekrar eden işlerin tarifi de her seferinde yeniden anlatılıyordu.
 

@@ -13,6 +13,9 @@ Başlıklar: **Eklendi** (yeni özellik), **Değişti** (var olan davranış de�
 ## [Yayınlanmadı]
 
 ### Eklendi
+- Worker açılışta RabbitMQ kapalıysa 5 saniyede bir yeniden dener; `TemizlikWorker` 30 günden eski gönderilmiş outbox ve işlenen mesaj kayıtlarını günde bir siler; hafıza notları 365 gün sonra silinir (TTL index, indeksler bir kez kurulur) ve 20 not sınırında en eski not silinince kullanıcıya söylenir.
+- `RabbitMqOlayYayinlayici` kanalı yeniden kurarken eski bağlantıyı kapatır; `migration-ekle` ve `surum-cikar` skill'leri; `.cs` düzenlenince biçim kontrolü hook'u.
+- Eksik tamamlama turu: LiteLLM yedek model + `router_settings` (yeniden deneme, cooldown, fallback, zaman aşımı); compose'da healthcheck (litellm, api, web), bellek sınırı ve portların yalnızca `127.0.0.1`'e açılması; CI'da NuGet önbelleği ve kod kapsamı; CodeQL, sürüm (`release.yml`), Dependabot, CODEOWNERS ve issue şablonları; `.claude/settings.json` ve `kod-gozden-gecirici` alt ajanı; Mongo/Postgres yedek betikleri, hata kuyruğu rehberi, Langflow içe aktarma betiği ve sürüm günlüğü.
 - LiteLLM yönetim paneli (`/ui`) için ayrı `litellm` veritabanı; Langflow, LiteLLM'e master key yerine `.env`'deki `LITELLM_VIRTUAL_KEY` sanal anahtarıyla bağlanır.
 - Panel: ana sayfada sipariş, ciro, bekleyen izin, personel kartları, 6 aylık ciro grafiği ve son siparişler (`OzetService`).
 - Denetim kaydı: siparis, personel, departman ve izin değişiklikleri (kim, ne zaman, neyi) `SiparisDbContext` tarafından otomatik `denetim_kayitlari` tablosuna yazılır; yönetici `/Denetim` sayfasından okur (migration `DenetimKaydi`).

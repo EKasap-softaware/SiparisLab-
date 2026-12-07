@@ -1,14 +1,15 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16   # tam surum: "16" zamanla baska surumu gosterir
     container_name: siparislab-db
     restart: always
+    mem_limit: 1g
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasinda POSTGRES_PASSWORD tanimla}
       POSTGRES_DB: projemdb
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,14 +19,15 @@ services:
       retries: 5
 
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:3.13.7-management
     container_name: siparislab-rabbitmq
+    mem_limit: 1g
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?.env dosyasinda RABBITMQ_PASSWORD tanimla}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -38,6 +40,8 @@ services:
     # Etiket yerine imaj ozeti: "main-stable" zamanla baska bir surumu gosterir.
     image: ghcr.io/berriai/litellm@sha256:81ce9f779284689bbd209a3b366060d5fc5140bf2d8b9725650f35e2409a2248
     container_name: siparislab-litellm
+    restart: unless-stopped
+    mem_limit: 1g
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?.env dosyasinda LITELLM_MASTER_KEY tanimla}
@@ -50,14 +54,22 @@ services:
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      # LiteLLM imajında curl yok, Python var: canlılık adresine istek atar.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
   mongo:
     image: mongo:7
     container_name: siparislab-mongo
     restart: unless-stopped
+    mem_limit: 1g
     environment:
       MONGO_INITDB_ROOT_USERNAME: siparislab
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?.env dosyasinda MONGO_PASSWORD tanimla}
@@ -75,6 +87,7 @@ services:
     image: langflowai/langflow:1.13.5
     container_name: siparislab-langflow
     restart: unless-stopped
+    mem_limit: 2g
     environment:
       LANGFLOW_AUTO_LOGIN: "false"
       LANGFLOW_SUPERUSER: siparislab
@@ -95,8 +108,10 @@ services:
     volumes:
       - langflow_data:/app/langflow
     depends_on:
-      - litellm
-      - mongo
+      litellm:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
 
   # --- Uygulamalar: yalnizca "uygulama" profiliyle calisir (docker compose --profile uygulama up -d --build) ---
   # "docker compose up -d" yine yalnizca altyapiyi baslatir; gelistirirken uygulamalar Visual Studio'dan calisir.
@@ -119,6 +134,14 @@ services:
       context: .
       dockerfile: src/SiparisLab.Api/Dockerfile
     environment: *uygulama-ortami
+    mem_limit: 512m
+    healthcheck:
+      # aspnet imajında curl yok: bash'in /dev/tcp özelliğiyle (sh değil, bash gerekir) /health'e istek atar, 200 bekler.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     ports:
       - "127.0.0.1:8081:8080"
     depends_on:
@@ -137,6 +160,14 @@ services:
       Langflow__ApiAnahtari: ${LANGFLOW_API_KEY:-}
       Mongo__Host: mongo
       Mongo__Sifre: ${MONGO_PASSWORD}
+    mem_limit: 512m
+    healthcheck:
+      # Web'de /health yok: kapı (TCP 8080) açık mı diye bakar.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     ports:
       - "127.0.0.1:8082:8080"
     depends_on:
@@ -149,6 +180,7 @@ services:
       context: .
       dockerfile: src/SiparisLab.Worker/Dockerfile
     restart: on-failure
+    mem_limit: 512m
     environment:
       <<: *uygulama-ortami
       RabbitMq__Host: rabbitmq

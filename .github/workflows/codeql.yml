@@ -1,0 +1,36 @@
+name: CodeQL
+
+# Kodda bilinen güvenlik açığı kalıplarını (SQL enjeksiyonu, sızan sır, güvensiz rastgelelik...) tarar.
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 5 * * 1"   # her pazartesi 05:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  tara:
+    name: CodeQL (C#)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v4
+
+      - name: CodeQL başlat
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
+
+      - name: Analiz et
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:csharp"

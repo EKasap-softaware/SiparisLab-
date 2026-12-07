@@ -27,6 +27,14 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
+      - name: NuGet önbelleği
+        # Paketler değişmedikçe (csproj ve ortak ayarlar aynıysa) restore internetten indirmez.
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Paketleri indir
         run: dotnet restore SiparisLab.sln
 
@@ -36,5 +44,21 @@ jobs:
       - name: Derle
         run: dotnet build SiparisLab.sln --no-restore --configuration Release
 
-      - name: Test
-        run: dotnet test SiparisLab.sln --no-build --configuration Release
+      - name: Test ve kapsam
+        run: dotnet test SiparisLab.sln --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory ./TestResults
+
+      - name: Kapsam özeti
+        # Satır kapsamını iş özetine yazar (Actions sayfasında görünür).
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:MarkdownSummaryGithub
+          cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Kapsam raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapsam-raporu
+          path: coverage
+          retention-days: 14

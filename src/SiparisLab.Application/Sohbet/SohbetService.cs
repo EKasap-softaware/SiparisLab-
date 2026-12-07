@@ -57,8 +57,11 @@ public class SohbetService
 
         try
         {
-            if (await _hafiza.NotEkleAsync(oturumId, not, ct))
+            var sonuc = await _hafiza.NotEkleAsync(oturumId, not, ct);
+            if (sonuc != NotEklemeSonucu.ZatenVar)
                 temiz += $"\n\n(Hafızama ekledim: {not})";
+            if (sonuc == NotEklemeSonucu.EklendiEskiSilindi)
+                temiz += "\n(Hafıza dolduğu için en eski notu sildim.)";
         }
         catch (HafizaErisimHatasi)
         {

@@ -300,7 +300,7 @@ docker run --rm -p 18080:8080 --env-file .env.api siparislab-api:local
 ## Bilinen sınırlar ve sonraki adımlar
 
 - Teslim hâlâ "en az bir kez": işleyici işi yapıp "işlendi" yazamadan Worker çökerse iş bir kez daha yapılır. Birden çok Worker aynı outbox satırını gönderebilir; tekrarı idempotency karşılar.
-- Outbox ve `islenen_mesajlar` tabloları temizlenmiyor; hata kuyruğundaki mesajlar elle incelenir.
+- Hata kuyruğundaki mesajlar elle incelenir (`scripts/hata-kuyrugunu-bosalt.md`).
 - Sohbet özeti listeyi sayfasız çeker.
 - Sohbet asistanı siparişleri yalnızca okur (en yeni 20'si ayrıntılı); Langflow akışının yedeği (`langflow/`) elle yenilenir; sohbet kutusu Api'de yok.
 - Web'de yalnızca sipariş controller'ının testi var; hesap ve sohbet controller'ları test edilmiyor.

@@ -78,6 +78,10 @@ Visual Studio çalışan Api/Web/Worker'ın DLL'lerini kilitler (`MSB3021`); ön
 ## Skills
 
 - Skill'ler `.claude/skills/<ad>/SKILL.md`; `.claude/settings.local.json` git'e girmez.
+- `.claude/settings.json` (git'te, takım ayarı): izin verilen/yasak komutlar. `.env` ve `appsettings.*Local/Development.json` okunamaz; `docker compose down -v`, `git push --force`, `git reset --hard` yasaktır.
+- `.claude/agents/kod-gozden-gecirici.md`: salt-okunur gözden geçirme alt ajanı (kod yazmaz).
+- MCP sunucusu projeden kaldırıldı (#21); eski hali `71de402`.
+- Skill'ler: `her-seyi-ac`, `yeni-ozellik`, `migration-ekle`, `surum-cikar`. `settings.json`'da `.cs` düzenlenince `dotnet format --verify-no-changes` çalıştıran bir PostToolUse hook'u var.
 
 ## Testler
 
@@ -109,7 +113,11 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## CI/CD
 
-- `.github/workflows/ci.yml`: PR ve `main`'e push'ta restore, biçim kontrolü, build, test. Push'tan önce `dotnet format SiparisLab.sln` çalıştır.
+- `.github/workflows/ci.yml`: PR ve `main`'e push'ta NuGet önbelleği, restore, biçim kontrolü, build, test + kapsam (iş özetinde ve `kapsam-raporu` çıktısında). Push'tan önce `dotnet format SiparisLab.sln` çalıştır.
+- `.github/workflows/codeql.yml`: C# güvenlik taraması (PR, main, haftalık). `.github/workflows/release.yml`: `vX.Y.Z` etiketinde GitHub sürümü + sürüm etiketli imajlar. `.github/dependabot.yml`: haftalık paket/eylem/imaj PR'ları. `.github/CODEOWNERS`, `ISSUE_TEMPLATE/`.
+- `scripts/`: `mongo-yedek.sh`, `postgres-yedek.sh`, `hata-kuyrugunu-bosalt.md` (DLQ okuma ve yeniden oynatma). `langflow/akisi-aktar.sh`, `langflow/SURUM.md`.
+- LiteLLM `config.yaml`: ana model + yedek model (`siparis-asistani-yedek`, önce `ollama pull llama3.1:8b`), `router_settings` ile yeniden deneme, cooldown ve fallback, zaman aşımı.
+- Compose: tüm portlar yalnızca `127.0.0.1`'e açık, servislerde bellek sınırı, litellm/api/web healthcheck'i var.
 - `.github/workflows/docker.yml`: PR'da Api, Worker, Web ve migration imajlarını derler ve uygulama imajlarını bir kez çalıştırıp çalışma zamanı eksiği arar; `main`'de `ghcr.io/<sahip>/siparislab-api|worker|web|migration` olarak `latest` ve `sha-...` etiketleriyle yayınlar (`GITHUB_TOKEN`, `packages: write`).
 - İş akışlarında `permissions` en az yetkiyle tutulur, eylemler sürüm etiketiyle sabitlenir.
 
@@ -130,4 +138,4 @@ Sürüm: SemVer (yeni özellik -> MINOR, düzeltme -> PATCH, Api'yi bozan deği�
 
 ## Bilinen sınırlar
 
-Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), outbox tabloları temizlenmiyor, aynı anda gönderilen iki çakışan izin talebi ikisi de kaydedilebilir (kontrol veritabanı kısıtı değil), departman ve personel düzenlenemez ya da silinemez, sohbet özeti listeyi sayfasız çeker, otomatik dağıtım yok. MassTransit denenmedi (rehber dokümanda Özellik 9-11).
+Teslim en az bir kez (iş yapılıp işaretlenmeden çökülürse tekrarlanır), hafıza notlarında önem sıralaması ve sohbet geçmişi özetleme yok, veritabanı davranışı (xmin, outbox, temizlik, Mongo notları) otomatik testte değil (testler yalnızca unit), RabbitMQ kullanıcısı `guest`, Worker için healthcheck yok, aynı anda gönderilen iki çakışan izin talebi ikisi de kaydedilebilir (kontrol veritabanı kısıtı değil), departman ve personel düzenlenemez ya da silinemez, sohbet özeti listeyi sayfasız çeker, otomatik dağıtım (sunucuya deploy) yok, yalnızca imaj yayını var. MassTransit denenmedi (rehber dokümanda Özellik 9-11).

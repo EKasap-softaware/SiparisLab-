@@ -1,5 +1,37 @@
+# LiteLLM yapılandırması: Langflow modele doğrudan değil, bu geçit (gateway) üzerinden konuşur.
+# Uygulama yalnızca "siparis-asistani" adını bilir; arkadaki gerçek model burada değiştirilir.
+
 model_list:
+  # Ana model: bilgisayarda (Docker dışında) çalışan Ollama.
   - model_name: siparis-asistani
     litellm_params:
       model: ollama_chat/qwen3-vl:4b-instruct
       api_base: http://host.docker.internal:11434
+      timeout: 120            # bir istek en fazla 120 sn bekler (model takılırsa Langflow sonsuza dek beklemesin)
+
+  # Yedek model: ana model hata verirse devreye girer (aşağıdaki fallbacks).
+  # Kullanmadan önce bir kez indir:  ollama pull llama3.1:8b
+  # İstersen başka bir yerel modelle ya da bulut modeliyle değiştir; yalnızca bu blok değişir.
+  - model_name: siparis-asistani-yedek
+    litellm_params:
+      model: ollama_chat/llama3.1:8b
+      api_base: http://host.docker.internal:11434
+      timeout: 120
+
+router_settings:
+  num_retries: 2              # geçici hatada aynı modeli 2 kez daha dene
+  retry_after: 2              # denemeler arası bekleme (sn)
+  allowed_fails: 3            # bir model 3 hata verirse kısa süre devre dışı sayılır (cooldown)
+  cooldown_time: 30           # devre dışı kalma süresi (sn)
+  # Ana model denemelerden sonra da başarısızsa sırayla yedeğe geç.
+  fallbacks:
+    - siparis-asistani: ["siparis-asistani-yedek"]
+
+litellm_settings:
+  request_timeout: 150        # genel üst sınır (sn)
+  drop_params: true           # modelin tanımadığı OpenAI parametresi hata yerine sessizce atılır
+
+# Master key, sanal anahtarlar, bütçe ve rate limit .env / yönetim paneli (http://localhost:4000/ui) üzerinden yönetilir:
+#  - LITELLM_MASTER_KEY compose ortam değişkeni olarak verilir (burada yazılmaz, git'e girmesin).
+#  - Uygulamalar (Langflow) master key yerine panelden üretilen sanal anahtarı kullanır; bütçe ve
+#    dakika başı istek sınırı o anahtara panelden tanımlanır.

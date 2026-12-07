@@ -37,6 +37,7 @@ public static class DependencyInjection
         servisler.AddSingleton(rabbitMq);
         servisler.AddSingleton<RabbitMqOlayYayinlayici>();
         servisler.AddScoped<OutboxGonderimi>();
+        servisler.AddScoped<MesajTemizligi>();
         servisler.AddScoped<IBildirimGonderici, SiteIciBildirimGonderici>();
         servisler.AddScoped<IIslenenMesajKaydi, IslenenMesajKaydi>();
         return servisler;

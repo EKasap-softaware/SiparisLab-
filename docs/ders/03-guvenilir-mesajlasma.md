@@ -50,4 +50,4 @@
 3 Aralık 2026'da canlı denendi: RabbitMQ kapalıyken 201, açılınca tek e-posta, aynı mesaj tekrar gönderilince yine tek e-posta, bozuk mesaj hata kuyruğunda.
 
 ## Sınırlar
-En az bir kez teslim; tablolar temizlenmiyor; hata kuyruğu elle inceleniyor.
+En az bir kez teslim; 30 günden eski kayıtları `TemizlikWorker` siler; hata kuyruğu elle inceleniyor.

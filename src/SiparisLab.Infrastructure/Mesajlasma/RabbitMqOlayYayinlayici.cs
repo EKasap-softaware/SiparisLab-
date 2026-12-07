@@ -60,6 +60,10 @@ public class RabbitMqOlayYayinlayici : IAsyncDisposable
         if (_kanal is { IsOpen: true })
             return _kanal;
 
+        // Kopmuş eski kanal ve bağlantı varsa önce kapat: aksi halde her yeniden kurulumda soket ve bellek sızar.
+        if (_kanal is not null) await _kanal.DisposeAsync();
+        if (_baglanti is not null) await _baglanti.DisposeAsync();
+
         _baglanti = await RabbitMqKurulum.FabrikaOlustur(_ayarlar).CreateConnectionAsync(ct);
         // Publisher confirm: yayın, sunucu mesajı aldığını onaylayana kadar bekler.
         // (publisherConfirmationsEnabled: sunucudan onay iste, ...TrackingEnabled: onayı kütüphane takip etsin.)

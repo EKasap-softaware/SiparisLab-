@@ -29,7 +29,7 @@ Kullanıcının `hatırla: ...` dediği notlar MongoDB'de saklanır ve her sorud
 - Uygulamalar açıkken `dotnet test` DLL'leri kopyalayamadı (`MSB3026`/`MSB3021`). Çözüm: testten önce uygulamayı durdurmak.
 
 ## Sınırlar
-Otomatik özetleme ve anlamsal arama yok. Modele en yeni 20 not gider.
+Otomatik özetleme ve anlamsal arama yok. Modele en yeni 20 not gider; sınır dolunca en eski not silinir ve kullanıcıya söylenir, 365 günden eski notları MongoDB TTL index ile kendisi siler.
 
 ## Deneme
 Web'de sohbet kutusuna `hatırla: adresim Kadıköy`, sonra `adresim neresi?`. `unut` kalıcı olarak siler.

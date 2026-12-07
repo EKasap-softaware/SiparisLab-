@@ -111,7 +111,7 @@ public class SohbetServiceTests
     [Fact]
     public async Task Model_isaret_koyarsa_not_kaydedilir_ve_cevaptan_cikarilir()
     {
-        _hafiza.Setup(h => h.NotEkleAsync(Sahte.MusteriId, "kapıya bırakılsın", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _hafiza.Setup(h => h.NotEkleAsync(Sahte.MusteriId, "kapıya bırakılsın", It.IsAny<CancellationToken>())).ReturnsAsync(NotEklemeSonucu.Eklendi);
         _modelCevabi = "Tamam, not ettim.\n[[HAFIZA: kapıya bırakılsın]]";
 
         var cevap = await Servis().SorAsync("kargoyu hep kapıya bırakın");
@@ -125,12 +125,24 @@ public class SohbetServiceTests
     [Fact]
     public async Task Ayni_not_zaten_varsa_kullaniciya_tekrar_eklendi_denmez()
     {
-        _hafiza.Setup(h => h.NotEkleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _hafiza.Setup(h => h.NotEkleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(NotEklemeSonucu.ZatenVar);
         _modelCevabi = "Tamam.\n[[HAFIZA: kapıya bırakılsın]]";
 
         var cevap = await Servis().SorAsync("kapıya bırakın");
 
         Assert.Equal("Tamam.", cevap);
+    }
+
+    [Fact]
+    public async Task Hafiza_dolunca_en_eski_notun_silindigi_kullaniciya_soylenir()
+    {
+        _hafiza.Setup(h => h.NotEkleAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(NotEklemeSonucu.EklendiEskiSilindi);
+        _modelCevabi = "Tamam.\n[[HAFIZA: kapıya bırakılsın]]";
+
+        var cevap = await Servis().SorAsync("kapıya bırakın");
+
+        Assert.Contains("en eski notu sildim", cevap);
     }
 
     [Fact]

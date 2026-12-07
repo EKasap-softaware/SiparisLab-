@@ -10,6 +10,10 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
 {
     // Hem saklanan hem modele giden en fazla not sayısı (en yeniler kalır).
     private const int NotSiniri = 20;
+    // Bu süreden eski notları MongoDB kendisi siler (TTL index).
+    private static readonly TimeSpan NotOmru = TimeSpan.FromDays(365);
+
+    private bool _indekslerKuruldu;
 
     private readonly IMongoCollection<NotBelgesi> _notlar;
     private readonly IMongoCollection<BsonDocument> _mesajlar;
@@ -42,17 +46,14 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
             return belgeler.Select(n => new HafizaNotu(n.Id.ToString(), n.Metin)).ToList();
         });
 
-    public Task<bool> NotEkleAsync(string kullaniciId, string not, CancellationToken ct = default)
+    public Task<NotEklemeSonucu> NotEkleAsync(string kullaniciId, string not, CancellationToken ct = default)
         => CalistirAsync(async () =>
         {
-            // Index: sorgular hep kullanıcıya göre. Zaten varsa Mongo bir şey yapmaz.
-            await _notlar.Indexes.CreateOneAsync(
-                new CreateIndexModel<NotBelgesi>(Builders<NotBelgesi>.IndexKeys.Ascending(n => n.KullaniciId)),
-                cancellationToken: ct);
+            await IndeksleriKurAsync(ct);
 
             // Aynı not iki kez saklanmaz: hafıza şişmesin, model aynı şeyi tekrar okumasın.
             if (await _notlar.Find(n => n.KullaniciId == kullaniciId && n.Metin == not).AnyAsync(ct))
-                return false;
+                return NotEklemeSonucu.ZatenVar;
 
             await _notlar.InsertOneAsync(
                 new NotBelgesi { KullaniciId = kullaniciId, Metin = not, Tarih = DateTime.UtcNow },
@@ -64,10 +65,11 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
                 .Skip(NotSiniri)
                 .Project(n => n.Id)
                 .ToListAsync(ct);
-            if (eskiler.Count > 0)
-                await _notlar.DeleteManyAsync(n => eskiler.Contains(n.Id), ct);
+            if (eskiler.Count == 0)
+                return NotEklemeSonucu.Eklendi;
 
-            return true;
+            await _notlar.DeleteManyAsync(n => eskiler.Contains(n.Id), ct);
+            return NotEklemeSonucu.EklendiEskiSilindi;
         });
 
     // Filtrede KullaniciId de var: kullanıcı başkasının notunu kimliğini bilse de silemez.
@@ -88,6 +90,26 @@ public class MongoSohbetHafizasi : ISohbetHafizasi
             await _mesajlar.DeleteManyAsync(Builders<BsonDocument>.Filter.Eq("session_id", kullaniciId), ct);
             return true;
         });
+
+    // Uygulama çalıştığı sürece bir kez, ilk yazmada kurulur (açılışta Mongo kapalı olsa da uygulama açılır).
+    // Kurulum başarısız olursa bayrak false kalır ve sonraki yazmada tekrar denenir.
+    private async Task IndeksleriKurAsync(CancellationToken ct)
+    {
+        if (_indekslerKuruldu)
+            return;
+
+        var anahtar = Builders<NotBelgesi>.IndexKeys;
+        await _notlar.Indexes.CreateManyAsync(
+            [
+                // Sorgular hep kullanıcıya göre.
+                new CreateIndexModel<NotBelgesi>(anahtar.Ascending(n => n.KullaniciId)),
+                // TTL: "tarih" alanı NotOmru'ndan eskiyse belge silinir.
+                new CreateIndexModel<NotBelgesi>(anahtar.Ascending(n => n.Tarih),
+                    new CreateIndexOptions { ExpireAfter = NotOmru })
+            ],
+            ct);
+        _indekslerKuruldu = true;
+    }
 
     private static async Task<T> CalistirAsync<T>(Func<Task<T>> is_)
     {

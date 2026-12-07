@@ -30,9 +30,31 @@ public class BildirimWorker : BackgroundService
         _log = log;
     }
 
-    // BackgroundService'in giriş noktası: bağlanır, kuyruğu dinlemeye başlar ve uygulama kapanana kadar bekler.
+    // Bağlanamayınca kaç saniye sonra tekrar denensin.
+    private static readonly TimeSpan YenidenBaglanmaAraligi = TimeSpan.FromSeconds(5);
+
+    // BackgroundService'in giriş noktası. RabbitMQ açılışta kapalıysa servis ölmez, açılana kadar tekrar dener.
+    // (Bağlantı kurulduktan SONRAKİ kopmaları RabbitMQ.Client kütüphanesi kendisi toparlar.)
     // durdur: uygulama kapanırken iptal edilir.
     protected override async Task ExecuteAsync(CancellationToken durdur)
+    {
+        while (!durdur.IsCancellationRequested)
+        {
+            try
+            {
+                await DinleAsync(durdur);
+            }
+            catch (Exception hata) when (!durdur.IsCancellationRequested)
+            {
+                _log.LogError(hata, "RabbitMQ'ya bağlanılamadı, {Saniye} saniye sonra tekrar denenecek.",
+                    YenidenBaglanmaAraligi.TotalSeconds);
+                await Task.Delay(YenidenBaglanmaAraligi, durdur);
+            }
+        }
+    }
+
+    // Bağlanır, kuyruğu dinlemeye başlar ve uygulama kapanana kadar bekler.
+    private async Task DinleAsync(CancellationToken durdur)
     {
         // Bağlantı (programla RabbitMQ arasındaki hat) ve kanal (hat içindeki iş yolu).
         await using var baglanti = await RabbitMqKurulum.FabrikaOlustur(_ayarlar).CreateConnectionAsync(durdur);
